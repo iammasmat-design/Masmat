@@ -3,14 +3,17 @@
 <title>MasMat Admin</title>
 <link rel="stylesheet" href="style.css">
 <script src="https://js.paystack.co/v1/inline.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>.leaflet-container{height:320px;border-radius:12px;z-index:1}</style>
 </head><body>
 <div class="phone">
 <img src="https://i.ibb.co/6RXb3Szp/IMG-8013.jpg" class="logo">
 
 <div id="p-login">
 <div class="title">ADMIN LOGIN</div>
-<div class="card"><input id="adminUser" placeholder="👤 Username"><input id="adminPass" type="password" placeholder="🔒 Password"><button class="btn" onclick="adminLogin()">LOGIN</button><div style="text-align:center;font-size:13px;color:#777;margin-top:8px">Forgot Password? Contact Super Admin</div></div>
-<div style="text-align:center;font-size:11px;color:#888;margin-top:8px">Use your Admin Username + Password from Supabase</div>
+<div class="card"><input id="adminUser" placeholder="👤 Username - Admin"><input id="adminPass" type="password" placeholder="🔒 Password - Masmat"><button class="btn" onclick="adminLogin()">LOGIN</button><div style="text-align:center;font-size:13px;color:#1a2f4a;margin-top:10px;cursor:pointer;font-weight:800" onclick="forgotAdminPass()">Forgot Password?</div></div>
+<div style="text-align:center;font-size:11px;color:#888;margin-top:8px">Only Admin / Masmat can login. Others are blocked.</div>
 </div>
 
 <div id="p-dash" class="hide">
@@ -24,16 +27,23 @@
 <div class="tile" onclick="show('p-finance')"><div class="tileIcon">💰</div><b>FINANCE</b><small>Paystack + Cash + Payouts</small></div>
 <div class="tile" onclick="show('p-fare')"><div class="tileIcon">⚙️</div><b>FARE RULES</b><small>Set Pricing</small></div>
 <div class="tile" onclick="show('p-dispute')"><div class="tileIcon">⚖️</div><b>DISPUTES</b><small>Resolve Issues</small></div>
+<div class="tile" onclick="show('p-livemap')" style="border:2px solid #27ae60"><div class="tileIcon">🗺️</div><b>LIVE MAP</b><small>See All Online Riders</small></div>
 </div>
 <div class="card"><b>Quick Stats - Live from Supabase</b><div class="row"><span>Total Riders</span><b id="statRiders">0</b></div><div class="row"><span>Total Vendors</span><b id="statVendors">0</b></div><div class="row"><span>Total Users</span><b id="statUsers">0</b></div><div class="row"><span>Total Orders</span><b id="statOrders">0</b></div><div class="row"><span>Revenue (All Payments)</span><b id="statRevenue">₦0</b></div><div class="row"><span>Pending Withdrawals</span><b id="statWithdraw">0</b></div><div class="row"><span>Open Complaints</span><b id="statComplaints">0</b></div></div>
 <div class="card" style="border:2px solid #f58220"><b>➕ ADD NEW MEMBER</b><br><small>Admin generates ID + Password</small><br><br><button class="btn" onclick="show('p-add')">➕ ADD RIDER / VENDOR →</button></div>
+</div>
+
+<div id="p-livemap" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">LIVE MAP - ALL ONLINE RIDERS 🗺️</div>
+<div class="card"><div id="adminMap" style="height:320px;border-radius:12px"></div><br><b>Online Riders: <span id="onlineRiderCount">0</span></b><br><small>Green = Online, Grey = Offline</small><br><br><div id="onlineRiderList"></div><br><button class="btn" onclick="loadLiveMap()">🔄 Refresh Map</button></div>
 </div>
 
 <div id="p-accounts" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title">MANAGE ACCOUNTS</div>
 <div class="tabs"><button id="tab-users" class="on" onclick="setAcc('users')">USERS</button><button id="tab-riders" onclick="setAcc('riders')">RIDERS</button><button id="tab-vendors" onclick="setAcc('vendors')">VENDORS</button></div>
-<div class="card"><input id="searchBox" oninput="doSearch()" placeholder="🔍 Search name, email, ID"><div id="accList">Loading...</div></div>
+<div class="card"><input id="searchBox" oninput="doSearch()" placeholder="🔍 Search name, email, ID"><div id="accList">Loading...</div><br><button class="btn" style="background:#2aa0d0" onclick="loadAccounts()">🔄 Refresh List</button></div>
 <div class="card" style="border:2px solid #f58220"><b>➕ ADD NEW</b><br><br><button class="btn" onclick="show('p-add')">➕ ADD RIDER / VENDOR →</button></div>
 </div>
 
@@ -47,6 +57,7 @@
 <br><div class="row"><span>Current Status</span><b id="detailStatus2">—</b></div>
 <div class="row"><span>Can Login?</span><b id="detailCanLogin">—</b></div>
 </div>
+<div class="card" style="border:2px solid #f58220"><b>🎁 ISSUE PROMO TO THIS USER</b><br><small>Give this user a personal discount</small><br><br><input id="issuePromoCode" placeholder="🎁 Promo Code e.g. MASMAT10"><input id="issuePromoValue" placeholder="💰 Discount Value e.g. 500 or 10"><select id="issuePromoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="amount">Fixed Amount ₦ OFF</option><option value="percent">Percent % OFF</option></select><button class="btn" style="background:#f58220" onclick="issuePromoToUser()">🎁 Issue Promo to This User</button><div id="issuePromoResult" style="margin-top:8px;color:green;font-weight:800"></div></div>
 <div class="card"><b>ACCOUNT HISTORY</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
 </div>
 
