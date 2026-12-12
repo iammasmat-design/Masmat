@@ -2,7 +2,26 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MasMat FIXED v2</title>
 <link rel="stylesheet" href="./style.css">
-<script src="https://js.paystack.co/v1/inline.js"></script>
+<button onclick="payWithPaystack()">Pay with Card / Transfer</button>
+
+<script>
+function payWithPaystack() {
+  var amount = document.getElementById('total_amount').value * 100; // in kobo
+  var email = document.getElementById('email').value;
+  var handler = PaystackPop.setup({
+    key: 'pk_test_310fb9ad13657c63a8b415fb7b3849345854eb96',
+    email: email,
+    amount: amount,
+    currency: 'NGN',
+    onClose: function(){ alert('Payment closed'); },
+    callback: function(response){
+      alert('Payment success! Ref: ' + response.reference);
+      // Save order to Supabase here
+    }
+  });
+  handler.openIframe();
+}
+</script>
 </head><body>
 <div class="phone">
 <img src="https://i.ibb.co/6RXb3Szp/IMG-8013.jpg" style="width:240px;display:block;margin:0 auto">
