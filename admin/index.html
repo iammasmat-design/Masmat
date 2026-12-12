@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MasMat Admin</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://js.paystack.co/v1/inline.js"></script>
+</head><body>
+<div class="phone">
+<img src="https://i.ibb.co/6RXb3Szp/IMG-8013.jpg" class="logo">
+
+<div id="p-login">
+<div class="title">ADMIN LOGIN</div>
+<div class="card"><input id="adminUser" placeholder="👤 Username"><input id="adminPass" type="password" placeholder="🔒 Password"><button class="btn" onclick="adminLogin()">LOGIN</button><div style="text-align:center;font-size:13px;color:#777;margin-top:8px">Forgot Password? Contact Super Admin</div></div>
+<div style="text-align:center;font-size:11px;color:#888;margin-top:8px">Use your Admin Username + Password from Supabase</div>
+</div>
+
+<div id="p-dash" class="hide">
+<div class="title">ADMIN DASHBOARD</div>
+<div class="grid2">
+<div class="tile" onclick="show('p-accounts')"><div class="tileIcon">👥</div><b>MANAGE ACCOUNTS</b><small>Users, Riders & Vendors</small></div>
+<div class="tile" onclick="show('p-verify')"><div class="tileIcon">✅</div><b>VERIFICATION</b><small>Approve Riders & Vendors</small></div>
+<div class="tile" onclick="show('p-orders')"><div class="tileIcon">📈</div><b>ORDERS</b><small>Live Orders</small></div>
+<div class="tile" onclick="show('p-complaints')"><div class="tileIcon">📩</div><b>COMPLAINTS</b><small>From Users</small><br><b id="complaintBadge" style="color:#e74c3c">0 New</b></div>
+<div class="tile" onclick="show('p-promos')"><div class="tileIcon">🎁</div><b>PROMOS</b><small>Give Discounts</small></div>
+<div class="tile" onclick="show('p-finance')"><div class="tileIcon">💰</div><b>FINANCE</b><small>Paystack + Cash + Payouts</small></div>
+<div class="tile" onclick="show('p-fare')"><div class="tileIcon">⚙️</div><b>FARE RULES</b><small>Set Pricing</small></div>
+<div class="tile" onclick="show('p-dispute')"><div class="tileIcon">⚖️</div><b>DISPUTES</b><small>Resolve Issues</small></div>
+</div>
+<div class="card"><b>Quick Stats - Live from Supabase</b><div class="row"><span>Total Riders</span><b id="statRiders">0</b></div><div class="row"><span>Total Vendors</span><b id="statVendors">0</b></div><div class="row"><span>Total Users</span><b id="statUsers">0</b></div><div class="row"><span>Total Orders</span><b id="statOrders">0</b></div><div class="row"><span>Revenue (All Payments)</span><b id="statRevenue">₦0</b></div><div class="row"><span>Pending Withdrawals</span><b id="statWithdraw">0</b></div><div class="row"><span>Open Complaints</span><b id="statComplaints">0</b></div></div>
+<div class="card" style="border:2px solid #f58220"><b>➕ ADD NEW MEMBER</b><br><small>Admin generates ID + Password</small><br><br><button class="btn" onclick="show('p-add')">➕ ADD RIDER / VENDOR →</button></div>
+</div>
+
+<div id="p-accounts" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">MANAGE ACCOUNTS</div>
+<div class="tabs"><button id="tab-users" class="on" onclick="setAcc('users')">USERS</button><button id="tab-riders" onclick="setAcc('riders')">RIDERS</button><button id="tab-vendors" onclick="setAcc('vendors')">VENDORS</button></div>
+<div class="card"><input id="searchBox" oninput="doSearch()" placeholder="🔍 Search name, email, ID"><div id="accList">Loading...</div></div>
+<div class="card" style="border:2px solid #f58220"><b>➕ ADD NEW</b><br><br><button class="btn" onclick="show('p-add')">➕ ADD RIDER / VENDOR →</button></div>
+</div>
+
+<div id="p-detail" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title" id="detailTitle">MANAGE ACCOUNT</div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center"><div style="width:60px;height:60px;border-radius:50%;background:#e8eef2;font-size:30px;display:flex;align-items:center;justify-content:center">👤</div><div><b id="detailName">—</b><br><small id="detailEmail">—</small><br><small id="detailID">ID: —</small><br><small id="detailStatus">Status: —</small></div></div></div>
+<div class="card"><b>ACCOUNT ACTIONS — CONNECTED TO SUPABASE</b><br><small>Suspend blocks login. Disable hides vendor / blocks rider. Reset sets new password.</small><br><br>
+<div style="display:flex;gap:8px"><button class="btn" style="background:#e74c3c" onclick="suspendAccount()">⛔ SUSPEND ACCOUNT</button><button class="btn" style="background:#27ae60" onclick="unsuspendAccount()">✅ UNSUSPEND</button></div><br>
+<div style="display:flex;gap:8px"><button class="btn" style="background:#1a2f4a" onclick="resetPassword()">🔑 RESET PASSWORD</button><button class="btn" style="background:#f58220" onclick="toggleDisable()">🚫 DISABLE / ENABLE</button></div>
+<br><div class="row"><span>Current Status</span><b id="detailStatus2">—</b></div>
+<div class="row"><span>Can Login?</span><b id="detailCanLogin">—</b></div>
+</div>
+<div class="card"><b>ACCOUNT HISTORY</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
+</div>
+
+<div id="p-add" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">ADD RIDER & VENDOR</div>
+<div class="card" style="border:2px solid #f58220">
+<div class="tabs"><button id="add-rider-btn" class="on" onclick="setAddType('rider')">🏍️ ADD RIDER</button><button id="add-vendor-btn" onclick="setAddType('vendor')">🏪 ADD VENDOR</button></div><br>
+<input id="addName" placeholder="👤 Rider Name / Business Name">
+<input id="addEmail" placeholder="✉️ Email Address">
+<input id="addPhone" placeholder="📱 Phone Number">
+<input id="addPhoto" placeholder="📷 Photo Link (Optional - ImgBB link)">
+<input id="addID" placeholder="🪪 Staff ID - Admin Generates (e.g. R-1025)">
+<button type="button" class="btn" style="background:#f58220;margin-bottom:10px" onclick="generateID()">🎲 GENERATE ID</button>
+<input id="addPass" placeholder="🔒 Password - Admin Generates">
+<button type="button" class="btn" style="background:#1a2f4a;margin-bottom:10px" onclick="generatePass()">🔑 GENERATE PASSWORD</button>
+<input id="addVehicle" placeholder="🏍️ Vehicle - Motorcycle / Van (Rider only)">
+<button class="btn" onclick="addMember()">✅ Create Member</button>
+<div id="addResult" style="margin-top:12px;font-weight:800;color:green"></div>
+</div>
+<div class="card"><b>How it works:</b><br>1. Fill Name + Phone<br>2. Tap GENERATE ID + GENERATE PASSWORD<br>3. Tap Create → Saves to Supabase<br>4. Give ID + Password to Rider / Vendor<br>5. They login in Mobile App with BOTH ✅</div>
+</div>
+
+<div id="p-verify" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">VERIFICATION CENTER</div>
+<div class="card"><b>Pending Approvals — Real from Supabase</b><div id="verifyList">Loading...</div></div>
+</div>
+
+<div id="p-orders" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">ORDER MONITORING</div>
+<div class="grid2"><div class="card" style="text-align:center"><small>ACTIVE ORDERS</small><br><b style="font-size:30px" id="activeOrders">0</b></div><div class="card" style="text-align:center"><small>IN TRANSIT</small><br><b style="font-size:30px" id="transitOrders">0</b></div></div>
+<div class="card"><div class="tabs"><button class="on">LIVE ORDERS</button></div><div id="orderList" style="margin-top:10px">Loading...</div></div>
+</div>
+
+<div id="p-promos" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">PROMOS — GIVE TO USERS 🎁</div>
+<div class="card" style="border:2px solid #f58220"><b>➕ CREATE NEW PROMO</b><br><br>
+<input id="promoCode" placeholder="🎁 Promo Code e.g. MASMAT10">
+<input id="promoDesc" placeholder="📝 Description e.g. 10% off first order">
+<input id="promoValue" placeholder="💰 Discount - Number only, e.g. 10 for 10% or 500 for ₦500 off">
+<select id="promoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="percent">Percent % OFF</option><option value="amount">Fixed Amount ₦ OFF</option></select>
+<input id="promoMin" placeholder="🛒 Min Order ₦ e.g. 2000 (0 = no minimum)">
+<input id="promoExpiry" type="date">
+<button class="btn" onclick="createPromo()">✅ Create Promo</button>
+<div id="promoResult" style="margin-top:10px;font-weight:800;color:green"></div>
+</div>
+<div class="card"><b>All Promos</b><div id="promoList">Loading...</div></div>
+</div>
+
+<div id="p-complaints" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">COMPLAINTS FROM USERS 📩</div>
+<div class="card"><div class="tabs"><button id="comp-open-btn" class="on" onclick="setCompFilter('open')">OPEN</button><button id="comp-res-btn" onclick="setCompFilter('resolved')">RESOLVED</button><button id="comp-all-btn" onclick="setCompFilter('all')">ALL</button></div><div id="complaintList" style="margin-top:10px">Loading...</div></div>
+<div class="card" id="compDetail" style="display:none"><b>COMPLAINT DETAILS</b><div id="compDetailBody"></div><br><input id="compReply" placeholder="✍️ Type reply to user..."><button class="btn" onclick="replyComplaint()">💬 Send Reply</button><br><br><button class="btn" style="background:#27ae60" onclick="resolveComplaint()">✅ Mark Resolved</button></div>
+</div>
+
+<div id="p-dispute" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">DISPUTE MANAGEMENT</div>
+<div class="card"><div id="disputeList">Disputes are Complaints marked as Dispute. See Complaints tab.</div></div>
+</div>
+
+<div id="p-finance" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">FINANCIAL REPORTS 💰</div>
+<div class="card"><b>OVERVIEW — ALIGNED WITH MOBILE APP</b><div class="grid2"><div><small>TOTAL REVENUE</small><br><b style="font-size:20px" id="finRev">₦0</b></div><div><small>MASMAT COMMISSION</small><br><b style="font-size:20px" id="finComm">₦0</b></div></div><br><div class="row"><span>Paystack (Card / Transfer / USSD)</span><b id="finPaystack">₦0</b></div><div class="row"><span>Cash on Delivery</span><b id="finCash">₦0</b></div><div class="row"><span>Vendor Payouts Pending</span><b id="finPay">₦0</b></div></div>
+<div class="card"><b>PAYMENT LOGS</b><div id="payList" style="margin-top:10px">Loading...</div></div>
+<div class="card" style="border:2px solid #f58220"><b>💸 WITHDRAWAL REQUESTS (Vendor)</b><br><small>Admin approves Mon & Thu</small><div id="withdrawList" style="margin-top:10px">Loading...</div></div>
+<div class="card"><b>🏍️ RIDER PAYOUTS</b><br><small>Admin pays every Monday. Mark as Paid.</small><div id="riderPayoutList" style="margin-top:10px">Loading...</div></div>
+</div>
+
+<div id="p-fare" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">DELIVERY FARE RULES</div>
+<div class="card"><b>Set Pricing — In ₦, Same as Mobile App</b><br><br>Customer Delivery Fee (₦)<input id="fareBase" value="500">Rider Fee Per Delivery (₦)<input id="fareRider" value="800">Per Km (₦)<input id="fareKm" value="150">Vendor Commission (%)<input id="fareComm" value="10">Min Vendor Withdrawal (₦)<input id="fareMinW" value="5000"><button class="btn" onclick="saveFare()">💾 Save Fare Rules</button><div id="fareResult" style="margin-top:10px;color:green;font-weight:800"></div></div>
+</div>
+
+<div id="p-profile" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">ADMIN PROFILE</div>
+<div class="card" style="text-align:center"><div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(#1a2f4a,#f58220);color:#fff;font-size:45px;display:flex;align-items:center;justify-content:center;margin:0 auto">👑</div><br><b>MasMat Admin</b><br><small id="adminProfileId">ADMIN-001</small><br><small>iammasmat@gmail.com</small></div>
+<div class="card"><div class="row"><span>👤 Admin Name</span><b>MasMat Admin</b></div><div class="row"><span>🪪 Admin ID</span><b>ADMIN-001</b></div><div class="row"><span>✉️ Email</span><b>iammasmat@gmail.com</b></div></div>
+<div class="card"><button class="btn" style="background:#e74c3c" onclick="logout()">🚪 LOG OUT</button></div>
+</div>
+
+<div class="bottom" id="nav" style="display:none">
+<div onclick="show('p-dash')">🏠<br><b>Home</b></div>
+<div onclick="show('p-orders')">📊<br><b>Orders</b></div>
+<div onclick="show('p-complaints')">📩<br><b>Complaints</b></div>
+<div onclick="show('p-finance')">💰<br><b>Finance</b></div>
+<div onclick="show('p-profile')">👤<br><b>Profile</b></div>
+</div>
+</div>
+<script src="script.js"></script>
+</body></html>
