@@ -6,29 +6,25 @@ let hist=[],accType='users',addType='rider',compFilter='open',currentDetail=null
 let allUsers=[],allRiders=[],allVendors=[],allOrders=[],allPromos=[],allComplaints=[],allWithdrawals=[];
 let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap'];
 let _adminMap=null;
-
-// --- 1. ADMIN LOGIN LOCKED ---
 function adminLogin(){
   let u=document.getElementById('adminUser').value.trim();
   let p=document.getElementById('adminPass').value;
   if(!u||!p) return alert('Enter Username and Password');
-  if(u!=='Admin' || p!=='Masmat'){
-    return alert('⛔ Access Denied.\nOnly Username: Admin\nPassword: Masmat\ncan login as Admin.');
-  }
+  if(u!=='Admin' || p!=='Masmat'){ return alert('⛔ Access Denied. Incorrect Username or Password.'); }
   document.getElementById('nav').style.display='flex';
   hist=[]; show('p-dash'); loadDashboard();
 }
 async function forgotAdminPass(){
-  let email=prompt('Enter Admin email for reset (iammasmat@gmail.com):');
+  let email=prompt('Enter Admin email for reset:');
   if(!email) return;
   if(email.toLowerCase()!=='iammasmat@gmail.com' && email.toLowerCase()!=='masmatlogistics@gmail.com'){
     return alert('This email is not the Admin email. Contact Super Admin.');
   }
   try{
     let r=await fetch(SUPABASE_URL+'/auth/v1/recover',{method:'POST',headers,body:JSON.stringify({email:email})});
-    if(r.ok) alert('Reset link sent to '+email+'.\nYour current login is still:\nUsername: Admin\nPassword: Masmat');
-    else alert('Your login is:\nUsername: Admin\nPassword: Masmat\nUse that to login.');
-  }catch(e){ alert('Your login is:\nUsername: Admin\nPassword: Masmat'); }
+    if(r.ok) alert('Reset link sent to '+email);
+    else alert('Could not send reset link. Contact Super Admin.');
+  }catch(e){ alert('Could not send reset. Contact Super Admin.'); }
 }
 function logout(){document.getElementById('nav').style.display='none';hist=[];ALL.forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById('p-login').classList.remove('hide');}
 function show(id){
@@ -72,7 +68,6 @@ async function loadDashboard(){
   document.getElementById('statComplaints').innerText=openComp;
   let badge=document.getElementById('complaintBadge'); if(badge) badge.innerText=openComp+' New';
 }
-// --- 4. LIVE MAP - ALL ONLINE RIDERS ---
 async function loadLiveMap(){
   if(!allRiders.length) allRiders=await fetchTable('riders');
   let el=document.getElementById('adminMap'); if(!el) return;
@@ -93,7 +88,6 @@ async function loadLiveMap(){
   });
   document.getElementById('onlineRiderList').innerHTML=h;
 }
-// --- 2. ACCOUNTS - ALWAYS FRESH FROM SUPABASE ---
 function setAcc(t){accType=t;['users','riders','vendors'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('on',x===t));renderAcc('');}
 async function loadAccounts(){
   document.getElementById('accList').innerHTML='Loading...';
@@ -163,7 +157,7 @@ async function resetPassword(){
   let np=prompt('Enter NEW password for '+(currentDetail.name||currentDetail.business_name||'user')+' (min 6 chars):');
   if(!np||np.length<6) return alert('Password must be 6+ chars');
   if(currentDetailType==='users'){
-    try{await fetch(SUPABASE_URL+'/auth/v1/recover',{method:'POST',headers,body:JSON.stringify({email:currentDetail.email})});alert('Reset link sent to '+currentDetail.email+' (Supabase Auth user)');}catch(e){alert('Send reset from Supabase Dashboard > Auth');}
+    try{await fetch(SUPABASE_URL+'/auth/v1/recover',{method:'POST',headers,body:JSON.stringify({email:currentDetail.email})});alert('Reset link sent to '+currentDetail.email);}catch(e){alert('Send reset from Supabase Dashboard > Auth');}
     return;
   }
   let ok=await updateCurrent({password:np});
