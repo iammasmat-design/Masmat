@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MasMat FIXED v2</title>
+<title>MasMat FIXED v3</title>
 <link rel="stylesheet" href="./style.css">
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#1a2f4a">
@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://js.paystack.co/v1/inline.js"></script>
-<style>.leaflet-container{height:200px;border-radius:12px;z-index:1}</style>
+<style>.leaflet-container{height:200px;border-radius:12px;z-index:1}.faqAns{display:none;font-size:13px;color:#555;padding:6px 0}.chatBox{border:1px solid #ddd;border-radius:12px;padding:10px;max-height:180px;overflow:auto;background:#f9f9f9;margin:8px 0}</style>
 </head><body>
 <div class="phone">
 <img src="https://i.ibb.co/6RXb3Szp/IMG-8013.jpg" style="width:240px;display:block;margin:0 auto">
@@ -35,18 +35,18 @@
 <div id="p-user-shop" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">SHOPPING - ALL VENDORS</div><div class="card"><input id="searchBox" oninput="doSearch()" placeholder="🔍 Search restaurants, shops, vendors..."><div id="shopList"></div></div></div>
 <div id="p-user-menu" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title" id="menuTitle">MENU</div><div class="card"><div id="menuStatus"></div><div id="menuItems"></div><br><button type="button" class="btn" onclick="show('p-user-cart')">🛒 View Cart (<span class="cartCount2">0</span>) →</button></div></div>
 <div id="p-user-cart" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">MY CART 🛒</div><div class="card"><div id="cartItems"></div><div id="cartTotal" style="font-weight:900;margin-top:10px"></div><br><button type="button" class="btn" onclick="show('p-user-pay')">✅ Checkout → Payment</button><br><br><button type="button" class="btn btnO" onclick="show('p-user-shop')">Continue Shopping</button></div></div>
-<div id="p-user-support" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">CUSTOMER SUPPORT</div><div class="card"><b>FAQs</b><div class="row"><span>How do I track my order?</span><span>›</span></div><div class="row"><span>How to cancel?</span><span>›</span></div><br><button type="button" class="btn" onclick="alert('Live Chat Started')">💬 Start Live Chat</button><br><br><button type="button" class="btn btnO" onclick="alert('support@masmat.com')">📧 Email / 📞 Call</button></div><div class="card"><b>📩 Report a Problem / Complaint</b><br><small>Admin will see this in Admin - Complaints</small><br><br><input id="complaintText" placeholder="✍️ Describe your problem..."><button type="button" class="btn" onclick="submitComplaint()">📩 Send Complaint to Admin</button></div></div>
+<div id="p-user-support" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">CUSTOMER SUPPORT</div><div class="card"><b>FAQs</b><div class="row" onclick="toggleFaq('faq1')"><span>How do I track my order?</span><span>›</span></div><div id="faq1" class="faqAns">Go to Home → Track Order or Track Live. You will see live status and map when your order is active.</div><div class="row" onclick="toggleFaq('faq2')"><span>How to cancel?</span><span>›</span></div><div id="faq2" class="faqAns">You can cancel before Vendor accepts. Send a Live Chat or Complaint to Admin and we will cancel it for you.</div><br><button type="button" class="btn" onclick="openLiveChat()">💬 Start Live Chat</button><div id="liveChatBox" class="hide"><div id="chatMessages" class="chatBox"><small>Admin will join shortly. Type your message below.</small></div><input id="chatInput" placeholder="Type message..."><button type="button" class="btn" onclick="sendChat()">Send</button></div><br><button type="button" class="btn btnO" onclick="window.location.href='mailto:masmatlogistics@gmail.com?subject=MasMat Support'">📧 Email MasMat</button><br><br><button type="button" class="btn" style="background:#009900" onclick="window.location.href='tel:08080909822'">📞 Call 08080909822</button></div><div class="card"><b>📩 Report a Problem / Complaint</b><br><small>Admin will see this in Admin - Complaints</small><br><br><input id="complaintText" placeholder="✍️ Describe your problem..."><button type="button" class="btn" onclick="submitComplaint()">📩 Send Complaint to Admin</button></div></div>
 <div id="p-user-profile" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">PROFILE & SETTINGS</div><div class="card" style="text-align:center"><img id="profileImg" src="" style="width:90px;height:90px;border-radius:50%;object-fit:cover;display:none;margin:0 auto"><div id="profileImgIcon" style="width:90px;height:90px;border-radius:50%;background:linear-gradient(#1a2f4a,#2aa0d0);color:#fff;font-size:45px;display:flex;align-items:center;justify-content:center;margin:0 auto">👤</div><div style="font-size:11px;color:#777;margin-top:4px">📷 Your Photo</div><b id="profileName">—</b><br><span id="profileEmail">—</span><br><span id="profilePhone">—</span><br><span id="profileAddr">—</span><br><br><button type="button" class="badge" onclick="show('p-user-edit')">✏️ Edit Profile</button></div><div class="card"><b>Order History</b><div id="userOrderHistory" class="empty">No orders yet</div><br><button type="button" class="btn btnO" onclick="logout()">LOG OUT</button></div></div>
 <div id="p-user-edit" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">EDIT PROFILE</div><div class="card"><div style="text-align:center"><img id="profilePreview" src="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:none;margin:0 auto"><div id="profilePreviewIcon" style="width:80px;height:80px;border-radius:50%;background:#e8f5ff;font-size:40px;display:flex;align-items:center;justify-content:center;margin:0 auto">📷</div><div style="font-size:11px;color:#777">Tap to Change Photo</div><input type="file" id="ePhotoFile" accept="image/*" style="display:none" onchange="previewProfilePhoto(event)"><button type="button" class="badge" onclick="document.getElementById('ePhotoFile').click()">📷 Choose Photo</button></div><br><input id="eName" placeholder="👤 Full Name"><input id="eEmail" placeholder="✉️ Email"><input id="ePhone" placeholder="📱 Phone Number"><input id="eAddr" placeholder="📍 Address"><button type="button" class="btn" onclick="saveProfile()">💾 Save Changes</button></div></div>
 <div id="p-user-track" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">TRACK LIVE - LIVE MAP 🗺️</div><div class="card"><div id="realMap" style="height:220px;border-radius:12px"></div><br><b>Live Status:</b> <span id="liveStatus">⏳ No active order yet</span><br><small id="liveSub">Place an order to start tracking</small><br><br>ETA: <b><span id="liveETA">—</span></b> • Distance: <b><span id="liveDist">—</span></b><br><br><div style="display:flex;gap:10px;align-items:center;background:#f7f7f7;padding:10px;border-radius:12px"><div style="width:55px;height:55px;border-radius:50%;background:linear-gradient(#f58220,#1a2f4a);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center">🧑🏾</div><div style="flex:1"><b>Your Rider: <span id="trackRiderName">Not assigned yet</span></b><br><small>📷 Photo verified by Admin • <span id="trackRiderVehicle">—</span></small><br><small>Staff ID: <span id="trackRiderId">—</span></small></div><button type="button" class="badge" onclick="alert('Calling rider...')">📞 Call</button></div><br><button type="button" class="btn" onclick="initRealMap()">▶️ Load Live Map</button></div></div>
 <div id="p-user-pay" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">PAYMENT - CHECKOUT</div><div class="card"><b>Order Summary</b><div id="paySummary"></div><div id="payTotal" style="font-weight:900;margin:10px 0"></div><b>Choose Payment Method:</b><div class="payOpt sel" onclick="selPay(this,'Card')" style="border:2px solid #1a2f4a;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer">💳 <b>Card / Transfer / USSD via Paystack</b> - Secure via MasMat</div><div class="payOpt" onclick="selPay(this,'Cash on Delivery')" style="border:1px solid #ddd;border-radius:12px;padding:12px;margin:8px 0;cursor:pointer">💵 <b>Cash on Delivery</b> - Pay rider when he arrives</div><br><b>🎁 Have a Promo Code?</b><input id="promoCodeInput" placeholder="🎁 Promo Code e.g. MASMAT10"><button type="button" class="btn btnO" onclick="applyPromo()">🎁 Apply Promo</button><div id="promoMsg" style="text-align:center;font-size:13px;color:green;margin:6px"></div><br><button type="button" class="btn" onclick="payNow()">💳 Pay Now - <span id="payBtnTotal">₦0</span></button><div style="text-align:center;font-size:12px;margin-top:8px" id="payMsg">Selected: Card</div><div style="font-size:11px;color:#777;text-align:center;margin-top:6px">All online payments go to MasMat Paystack account. Never transfer to a vendor or rider directly.</div></div></div>
-<div id="p-user-new" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">NEW DELIVERY REQUEST</div><div class="card"><div id="newMapPreview" style="height:180px;border-radius:12px"></div><br><input id="pickupLoc" placeholder="📍 Pickup Location e.g. Terminus Jos"><input id="dropLoc" placeholder="📍 Drop-off Location e.g. Rayfield Jos"><b>Package Info</b><input id="itemType" placeholder="Item Type"><input id="itemWeight" placeholder="Weight (kg)"><div class="row"><span>Fare</span><b id="newFare">₦0</b></div><div class="row"><span>Distance</span><b id="newDist">—</b></div><div class="row"><span>Time</span><b id="newTime">—</b></div><br><button type="button" class="btn" onclick="calcRealFare()">📍 Calculate Real Fare →</button><br><br><button type="button" class="btn btnO" onclick="show('p-user-vehicle')">REQUEST DELIVERY →</button></div></div>
+<div id="p-user-new" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">NEW DELIVERY REQUEST</div><div class="card"><div id="newMapPreview" style="height:180px;border-radius:12px"></div><br><input id="pickupLoc" oninput="onLocationChange()" placeholder="📍 Pickup Location e.g. Terminus Jos"><input id="dropLoc" oninput="onLocationChange()" placeholder="📍 Drop-off Location e.g. Rayfield Jos"><b>Package Info</b><input id="itemType" placeholder="Item Type"><input id="itemWeight" placeholder="Weight (kg)"><div class="row"><span>Fare</span><b id="newFare">₦0</b></div><div class="row"><span>Distance</span><b id="newDist">—</b></div><div class="row"><span>Time</span><b id="newTime">—</b></div><br><button type="button" class="btn" onclick="calcRealFare()">📍 Calculate Real Fare →</button><br><br><button type="button" class="btn btnO" onclick="show('p-user-vehicle')">REQUEST DELIVERY →</button></div></div>
 <div id="p-user-vehicle" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">CHOOSE VEHICLE</div><div class="card"><input id="vehPickup" placeholder="📍 Pickup"><input id="vehDrop" placeholder="📍 Destination"><br><div class="grid"><button type="button" style="background:#1a2f4a" onclick="selectVehicle('Bike')">🏍️ Bike</button><button type="button" style="background:#2aa0d0" onclick="selectVehicle('Mini Van')">🚐 Mini Van</button><button type="button" style="background:#f58220" onclick="selectVehicle('Van')">🚚 Van</button></div><br><button type="button" class="btn" onclick="confirmDelivery()">✅ Confirm Delivery - See Your Rider</button></div></div>
-<div id="p-rider-home" class="hide"><div class="topbar"><div class="title">RIDER - <span id="riderHomeName">—</span></div><button type="button" class="badge" onclick="show('p-rider-menu')">☰ Menu</button></div>
-<div class="card"><div style="display:flex;gap:10px;align-items:center"><div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(#1a2f4a,#f58220);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center">🧑🏾</div><div><b id="riderCardName">—</b><br><small>Staff ID: <span id="riderStaffId">—</span></small></div></div><br><b>🟢 Online - Available</b></div>
-<div class="wallet"><b>💰 MY EARNINGS WALLET — VIEW ONLY</b><br><small>Admin pays every Monday. You cannot withdraw from app.</small><br><br>Today's Deliveries: <b id="riderTrips">0</b><br>Earnings (Not Withdrawable): <b id="riderEarningsToday">₦0</b><br>Cash With Me To Remit: <b id="riderCashToRemit">₦0</b><br><small id="riderPayoutStatus">Payout Status: Pending Admin</small></div>
+<div id="p-rider-home" class="hide"><div class="topbar"><div class="title">RIDER - <span id="riderHomeName">—</span></div><button type="button" class="badge" id="onlineToggleBtn" onclick="toggleOnline()">🟢 Online</button></div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center"><div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(#1a2f4a,#f58220);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center">🧑🏾</div><div><b id="riderCardName">—</b><br><small>Staff ID: <span id="riderStaffId">—</span></small><br><small id="riderOnlineLabel">🟢 Online - Available</small></div></div></div>
+<div class="wallet"><b>💰 MY EARNINGS WALLET</b><br><small>Admin pays every Monday. You cannot withdraw from app.</small><br><br>Wallet Balance: <b id="riderWalletBalance">₦0</b><br>Today's Deliveries: <b id="riderTrips">0</b><br>Today's Earnings: <b id="riderEarningsToday">₦0</b><br>Cash With Me To Remit: <b id="riderCashToRemit">₦0</b><br><small id="riderPayoutStatus">Payout Status: Pending Admin</small></div>
 <div class="card"><button type="button" class="btn" onclick="show('p-rider-request')">📦 View New Delivery Request</button><br><br><button type="button" class="btn btnO" onclick="show('p-rider-earnings')">💰 Earnings Dashboard</button></div></div>
-<div id="p-rider-request" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">NEW DELIVERY REQUEST</div><div class="card"><div id="riderReqBody" class="empty">No new requests yet — new real orders from Admin will appear here</div></div><div class="grid"><button type="button" style="background:#0099ff" onclick="riderAccept()">ACCEPT</button><button type="button" style="background:#aaa" onclick="alert('Rejected');show('p-rider-home')">REJECT</button></div></div>
+<div id="p-rider-request" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">NEW DELIVERY REQUEST</div><div class="card"><div id="riderReqBody" class="empty">No live requests yet — new real orders will appear here</div></div><div class="grid"><button type="button" id="riderAcceptBtn" style="background:#0099ff" onclick="riderAccept()">ACCEPT</button><button type="button" id="riderRejectBtn" style="background:#aaa" onclick="riderReject()">REJECT</button></div></div>
 <div id="p-rider-pickup" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">RIDER - LIVE MAP TO PICKUP 🗺️</div><div class="card"><div id="riderPickupMap" style="height:200px;border-radius:12px"></div><br><b>Status:</b> <span id="pickupStatus">Going to Pickup</span><br>ETA: <b><span id="pickupETA">—</span></b><br><br><button type="button" class="btn btnO" onclick="riderPickedUp()">✅ I PICKED UP - Go to Delivery Map →</button></div></div>
 <div id="p-rider-deliver" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">RIDER - LIVE MAP TO DELIVERY 🗺️</div><div class="card"><div id="riderDeliverMap" style="height:200px;border-radius:12px"></div><br><b>Status:</b> <span id="deliverStatus">Delivering to Customer</span><br>ETA: <b><span id="deliverETA">—</span></b><br><br><b>Confirm Payment Received:</b><br><div class="grid"><button type="button" style="background:#1a2f4a" onclick="confirmRiderPayment('Cash')">💵 Cash Received</button><button type="button" style="background:#2aa0d0" onclick="confirmRiderPayment('Transfer')">🏦 Transfer Received</button><button type="button" style="background:#f58220" onclick="confirmRiderPayment('Card-Paid')">💳 Already Paid Online</button></div><br><button type="button" class="btn btnO" onclick="riderDelivered()">✅ UPDATE TO DELIVERED</button></div></div>
 <div id="p-rider-status" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">DELIVERY STATUS</div><div class="card"><span id="riderStatusText">No active delivery</span><br><br><button type="button" class="btn" onclick="show('p-rider-pickup')">🗺️ Go to Pickup Map</button></div></div>
@@ -61,7 +61,7 @@
 <div class="card"><b>New Order</b><div id="vendorNewOrder" class="empty">No new orders yet</div><button type="button" class="badge" onclick="show('p-vendor-orders')">View Orders →</button></div>
 <div class="card"><b>➕ ADD / EDIT ITEM</b><br><input id="vName" placeholder="🍔 Item Name"><input id="vDesc" placeholder="📝 Description"><input id="vPrice" placeholder="💵 Price in ₦ - numbers only"><input id="vPhoto" placeholder="📷 Photo URL - from Admin upload"><input type="hidden" id="editIdx" value="-1"><button type="button" class="btn" id="vSaveBtn" onclick="addVendorItem()">+ Add Item to Menu</button><button type="button" class="btn btnO" id="vCancelBtn" style="display:none;margin-top:8px" onclick="cancelEdit()">Cancel Edit</button></div>
 <div class="card"><b>My Menu - Tap Edit to Change</b><div id="vendorMenuList" class="empty">No items yet - add your first real item above</div></div></div>
-<div id="p-vendor-orders" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">VENDOR ORDERS</div><div class="card"><b>Current Order</b><div id="vendorCurrentOrder" class="empty">No active order</div><br>Status now: <b><span id="vendorOrderStatus">No order</span></b><br><br><button type="button" class="btn" onclick="vendorAccept()">✅ Accept Order</button><br><br><button type="button" class="btn" id="prepBtn" style="display:none;background:#f58220" onclick="vendorPreparing()">🍳 Tick PREPARING</button><br><br><button type="button" class="btn" id="readyBtn" style="display:none;background:#0099ff" onclick="vendorReady()">📦 Tick READY FOR PICKUP</button></div></div>
+<div id="p-vendor-orders" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">VENDOR ORDERS</div><div class="card"><b>Current Order</b><div id="vendorCurrentOrder" class="empty">No active order</div><br>Status now: <b><span id="vendorOrderStatus">No order</span></b><br><br><button type="button" class="btn" onclick="vendorAccept()">✅ Accept Order</button><br><br><button type="button" class="btn" id="prepBtn" style="display:none;background:#f58220" onclick="vendorPreparing()">🍳 Tick PREPARING</button><br><br><button type="button" class="btn" id="readyBtn" style="display:none;background:#0099ff" onclick="vendorReady()">📦 Tick READY FOR PICKUP</button><br><br><button type="button" class="btn" id="requestRiderBtn" style="display:none;background:#1a2f4a" onclick="requestRiderForPickup()">🏍️ Request Rider for Pickup</button></div></div>
 <div id="p-vendor-finance" class="hide"><button type="button" class="back" onclick="goBack()">← Back</button><div class="title">VENDOR - FINANCIAL RECORDS 💰</div>
 <div class="grid"><div class="card" style="flex:1;text-align:center"><small>TOTAL SALES</small><br><b style="font-size:20px" id="finSales">₦0</b><br><small id="finSalesCount">0 delivered orders</small></div><div class="card" style="flex:1;text-align:center"><small>DELIVERED</small><br><b style="font-size:20px;color:green" id="finDelivered">0</b></div><div class="card" style="flex:1;text-align:center"><small>CANCELLED</small><br><b style="font-size:20px;color:red" id="finCancelled">0</b></div></div>
 <div class="card"><div class="tabs"><button id="tab-del" class="on" onclick="showFin('delivered')">✅ Delivered</button><button id="tab-can" onclick="showFin('cancelled')">❌ Cancelled</button><button id="tab-all" onclick="showFin('all')">📋 All</button></div><div id="finList" style="margin-top:10px" class="empty">No orders yet</div></div>
@@ -71,91 +71,20 @@
 </div>
 <script src="./script.js"></script>
 <script>
-// === FREE MAP - OpenStreetMap / Leaflet - No Key Needed ===
-var _maps = {};
-function makeMap(id, lat, lng){
-  if(!document.getElementById(id)) return null;
-  if(_maps[id]){ _maps[id].invalidateSize(); return _maps[id]; }
-  var m = L.map(id).setView([lat, lng], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(m);
-  _maps[id]=m;
-  return m;
-}
-function initRealMap(){
-  var m = makeMap('realMap', 9.8965, 8.8583);
-  if(m){ L.marker([9.8965,8.8583]).addTo(m).bindPopup('Jos - MasMat Hub').openPopup(); }
-  var m2 = makeMap('newMapPreview', 9.8965, 8.8583);
-  var m3 = makeMap('riderPickupMap', 9.8965, 8.8583);
-  var m4 = makeMap('riderDeliverMap', 9.8965, 8.8583);
-  alert('Live Map Loaded - Jos');
-}
-async function geoSearch(q){
-  var r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Jos, Nigeria'),{headers:{'Accept':'application/json'}});
-  var d = await r.json();
-  return d[0] ? [parseFloat(d[0].lat), parseFloat(d[0].lon)] : null;
-}
-function distKm(a,b){
-  var R=6371, dLat=(b[0]-a[0])*Math.PI/180, dLon=(b[1]-a[1])*Math.PI/180;
-  var x=Math.sin(dLat/2)**2 + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
-  return 2*R*Math.asin(Math.sqrt(x));
-}
-async function calcRealFare(){
-  var p = document.getElementById('pickupLoc').value || 'Terminus Jos';
-  var d = document.getElementById('dropLoc').value || 'Rayfield Jos';
-  document.getElementById('newFare').innerText='Calculating...';
-  try{
-    var a = await geoSearch(p) || [9.8965,8.8583];
-    var b = await geoSearch(d) || [9.9300,8.8900];
-    var km = distKm(a,b); if(km<1) km=1.5;
-    var fare = Math.round(500 + km*150);
-    var mins = Math.round(km*4+8);
-    document.getElementById('newFare').innerText='₦'+fare.toLocaleString();
-    document.getElementById('newDist').innerText=km.toFixed(1)+' km';
-    document.getElementById('newTime').innerText=mins+' mins';
-    var m = makeMap('newMapPreview', a[0], a[1]);
-    if(m){ L.marker(a).addTo(m).bindPopup('Pickup: '+p).openPopup(); L.marker(b).addTo(m).bindPopup('Drop: '+d); L.polyline([a,b],{color:'#f58220'}).addTo(m); m.fitBounds([a,b]); }
-  }catch(e){ document.getElementById('newFare').innerText='₦800'; alert('Could not calculate - using base fare'); }
-}
-// Auto-load maps when pages show
-var _origShow = window.show;
-window.show = function(id){
-  if(_origShow) _origShow(id);
-  setTimeout(function(){
-    if(id==='p-user-track') initRealMap();
-    if(id==='p-user-new') makeMap('newMapPreview',9.8965,8.8583);
-    if(id==='p-rider-pickup') makeMap('riderPickupMap',9.8965,8.8583);
-    if(id==='p-rider-deliver') makeMap('riderDeliverMap',9.8965,8.8583);
-  },300);
-};
+var _maps={};
+function makeMap(id,lat,lng){if(!document.getElementById(id))return null;if(_maps[id]){_maps[id].invalidateSize();return _maps[id];}var m=L.map(id).setView([lat,lng],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);_maps[id]=m;return m;}
+function initRealMap(){var m=makeMap('realMap',9.8965,8.8583);if(m){L.marker([9.8965,8.8583]).addTo(m).bindPopup('Jos - MasMat Hub').openPopup();}makeMap('newMapPreview',9.8965,8.8583);makeMap('riderPickupMap',9.8965,8.8583);makeMap('riderDeliverMap',9.8965,8.8583);}
+async function geoSearch(q){try{var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Jos, Nigeria'));var d=await r.json();return d[0]?[parseFloat(d[0].lat),parseFloat(d[0].lon)]:null;}catch(e){return null;}}
+function distKm(a,b){var R=6371,dLat=(b[0]-a[0])*Math.PI/180,dLon=(b[1]-a[1])*Math.PI/180;var x=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+var _locTimer=null;
+function onLocationChange(){clearTimeout(_locTimer);_locTimer=setTimeout(calcRealFare,800);}
+async function calcRealFare(){var p=document.getElementById('pickupLoc').value||'Terminus Jos';var d=document.getElementById('dropLoc').value||'Rayfield Jos';document.getElementById('newFare').innerText='Calculating...';try{var a=await geoSearch(p)||[9.8965,8.8583];var b=await geoSearch(d)||[9.93,8.89];var km=distKm(a,b);if(km<1)km=1.5;var fare=Math.round(500+km*150);var mins=Math.round(km*4+8);document.getElementById('newFare').innerText='₦'+fare.toLocaleString();document.getElementById('newDist').innerText=km.toFixed(1)+' km';document.getElementById('newTime').innerText=mins+' mins';var m=makeMap('newMapPreview',a[0],a[1]);if(m){L.marker(a).addTo(m).bindPopup('Pickup: '+p).openPopup();L.marker(b).addTo(m).bindPopup('Drop: '+d);L.polyline([a,b],{color:'#f58220'}).addTo(m);m.fitBounds([a,b]);}}catch(e){document.getElementById('newFare').innerText='₦800';}}
+var _origShow2=window.show;
+window.show=function(id){if(_origShow2)_origShow2(id);setTimeout(function(){if(id==='p-user-track')initRealMap();if(id==='p-user-new')makeMap('newMapPreview',9.8965,8.8583);if(id==='p-rider-pickup')makeMap('riderPickupMap',9.8965,8.8583);if(id==='p-rider-deliver')makeMap('riderDeliverMap',9.8965,8.8583);if(id==='p-rider-request'&&window.refreshRiderRequest)refreshRiderRequest();},300);};
 </script>
 <script>
-var _origPayNow = window.payNow;
-function payWithPaystack(){
-  var totalText = document.getElementById('payBtnTotal') ? document.getElementById('payBtnTotal').innerText : '0';
-  var amountNaira = parseInt(totalText.replace(/[^0-9]/g,'')) || 0;
-  if(amountNaira <= 0){ alert('Cart is empty'); return; }
-  var emailEl = document.getElementById('regEmail') || document.getElementById('logEmail');
-  var email = (emailEl && emailEl.value) ? emailEl.value : 'customer@masmat.com';
-  var handler = PaystackPop.setup({
-    key: 'YOUR_PK_TEST_KEY',
-    email: email,
-    amount: amountNaira * 100,
-    currency: 'NGN',
-    onClose: function(){ alert('Payment closed'); },
-    callback: function(response){
-      alert('Payment success! Ref: ' + response.reference);
-      if(_origPayNow) _origPayNow();
-    }
-  });
-  handler.openIframe();
-}
-window.payNow = function(){
-  var payMsg = document.getElementById('payMsg') ? document.getElementById('payMsg').innerText : 'Card';
-  if(payMsg.toLowerCase().indexOf('cash') !== -1){
-    if(_origPayNow) _origPayNow();
-  } else {
-    payWithPaystack();
-  }
-};
+var _origPayNow=window.payNow;
+function payWithPaystack(){var t=document.getElementById('payBtnTotal')?document.getElementById('payBtnTotal').innerText:'0';var amt=parseInt(t.replace(/[^0-9]/g,''))||0;if(amt<=0){alert('Cart is empty');return;}var eEl=document.getElementById('regEmail')||document.getElementById('logEmail');var em=(eEl&&eEl.value)?eEl.value:'customer@masmat.com';var h=PaystackPop.setup({key:'YOUR_PK_TEST_KEY',email:em,amount:amt*100,currency:'NGN',onClose:function(){alert('Payment closed');},callback:function(res){alert('Payment success! Ref: '+res.reference);if(_origPayNow)_origPayNow();}});h.openIframe();}
+window.payNow=function(){var pm=document.getElementById('payMsg')?document.getElementById('payMsg').innerText:'Card';if(pm.toLowerCase().indexOf('cash')!==-1){if(_origPayNow)_origPayNow();}else{payWithPaystack();}};
 </script>
 </body></html>
