@@ -3,6 +3,7 @@
 .tabs{display:flex;background:#fff;border-radius:25px;padding:4px;gap:4px}.tabs button{flex:1;border:0;padding:10px;border-radius:20px;font-weight:800;cursor:pointer;background:transparent}.tabs button.on{background:#1a2f4a;color:#fff}
 .card{background:#fff;border-radius:18px;padding:16px;margin-top:12px}input{width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px}
 .btn{width:100%;background:#1a2f4a;color:#fff;border:0;padding:14px;border-radius:25px;font-weight:900;cursor:pointer}.btnO{background:#f58220}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 .hide{display:none}.title{font-weight:900;color:#1a2f4a;margin:10px 0;text-align:center}
 .grid{display:flex;gap:10px}.grid button{flex:1;border:0;padding:16px;border-radius:16px;color:#fff;font-weight:800;cursor:pointer}
 .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
@@ -13,3 +14,8 @@
 .open{color:green;font-weight:800;font-size:12px}.closed{color:red;font-weight:800;font-size:12px}
 .item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eee}.itemImg{font-size:40px}.addBtn{background:#f58220;color:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:800;cursor:pointer}
 .payOpt.sel{border:2px solid #f58220!important;background:#fff8f0}.empty{text-align:center;color:#777;padding:14px;font-size:13px}.wallet{background:#1a2f4a;color:#fff;border-radius:16px;padding:14px;margin-top:12px}
+/* --- CORRECTIONS --- */
+.btnBigStore{width:100%;padding:18px!important;font-size:18px!important;font-weight:900!important;border-radius:16px!important;background:#e74c3c!important;box-shadow:0 4px 14px rgba(231,76,60,.4);cursor:pointer}
+#trackEmpty{margin-top:12px}
+#searchRiderBox{border:2px dashed #f58220;background:#fff8f0}
+#checkoutBtn:disabled{opacity:.4;cursor:not-allowed}
