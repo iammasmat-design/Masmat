@@ -17,3 +17,5 @@
 .btnBigStore{width:100%;padding:18px!important;font-size:18px!important;font-weight:900!important;border-radius:16px!important;background:#e74c3c!important;box-shadow:0 4px 14px rgba(231,76,60,.4);cursor:pointer}
 #trackEmpty{margin-top:12px}
 #searchRiderBox{border:2px dashed #f58220;background:#fff8f0}
+.syncDot{color:#00aa55;font-size:11px;font-weight:700}
+#cancelOrderBtn{transition:opacity .2s}
