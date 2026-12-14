@@ -48,7 +48,15 @@ function goBack(){
   else{ALL.forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById('p-dash').classList.remove('hide');}
 }
 async function fetchTable(t){
-  try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select=*&order=created_at.desc',{headers});if(!r.ok) return [];const d=await r.json();return Array.isArray(d)?d:[];}catch(e){return [];}
+  try{
+    let r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select=*&order=created_at.desc',{headers});
+    if(r.ok){let d=await r.json();return Array.isArray(d)?d:[];}
+    let r2=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select=*',{headers});
+    if(r2.ok){let d2=await r2.json();return Array.isArray(d2)?d2:[];}
+    let txt=await r.text().catch(()=> '');
+    console.log('fetchTable failed '+t, txt);
+    return [];
+  }catch(e){console.log('fetchTable error '+t, e);return [];}
 }
 async function loadDashboard(){
   allRiders=await fetchTable('mm_riders');
@@ -94,6 +102,7 @@ async function loadAccounts(){
   allUsers=await fetchTable('mm_customers');
   allRiders=await fetchTable('mm_riders');
   allVendors=await fetchTable('mm_vendors');
+  console.log('Loaded accounts:', allUsers.length, allRiders.length, allVendors.length, allUsers);
   renderAcc('');
 }
 function renderAcc(q){
@@ -111,7 +120,7 @@ function renderAcc(q){
     let label=status==='suspended'?'⛔ Suspended':!isActive?'🚫 Disabled':'● Active';
     h+='<div class="row" onclick="openDetail(\''+accType+'\','+i+')"><span><b>'+name+'</b><br><small>'+email+' • ID: '+idVal+'</small></span><span style="color:'+color+';font-weight:800">'+label+'</span></div>';
   });
-  el.innerHTML=h||'No '+accType+' yet. Users who Register in Mobile App will appear here under USERS.';
+  el.innerHTML=h||'No '+accType+' yet. Users who Register in Mobile App will appear here under USERS. (Loaded: '+list.length+' '+accType+')';
 }
 function doSearch(){renderAcc(document.getElementById('searchBox').value);}
 function openDetail(type,i){
