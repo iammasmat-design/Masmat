@@ -1,6 +1,6 @@
 const SUPABASE_URL="https://honkbyeqzbevrkpznhku.supabase.co";
 const SUPABASE_KEY="sb_publishable_uss1PjtWjW47yhwwsGSiew_ERbeZ5KX";
-const PAYSTACK_PUBLIC_KEY="PASTE_YOUR_PAYSTACK_pk_test_KEY";
+const PAYSTACK_PUBLIC_KEY="pk_test_310fb9ad13657c63a8b415fb7b3849345854eb96";
 const headers={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
 let role='user',mode='reg',hist=[],myOpen=true,cart=[],payMethod='Card',orderStatus=null,activeOrder=null,liveRequest=null,riderOnline=true,currentUser=null,currentRider=null,currentVendor=null,selectedVehicle='Bike';
 let vendors=[];let vendorOrders=[];let settings={vendor_commission:10,rider_fee:800,rider_per_km:150,customer_delivery_fee:500,min_vendor_withdrawal:5000};
