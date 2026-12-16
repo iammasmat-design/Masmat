@@ -4,7 +4,8 @@ const headers={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Con
 const fmt=n=>'₦'+Number(n||0).toLocaleString('en-NG');
 let hist=[],accType='users',addType='rider',compFilter='open',currentDetail=null,currentDetailType='',currentComplaint=null;
 let allUsers=[],allRiders=[],allVendors=[],allOrders=[],allPromos=[],allComplaints=[],allWithdrawals=[];
-let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap'];
+let allHomePromos=[], homePromoIdx=0, homePromoTimer=null, adminOrderFilter='all', allRatings=[], allReviews=[];
+let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap','p-home-promos','p-ratings'];
 let _adminMap=null;
 function adminLogin(){
   let u=document.getElementById('adminUser').value.trim();
@@ -33,12 +34,15 @@ function show(id){
   ALL.forEach(x=>document.getElementById(x).classList.add('hide'));
   document.getElementById(id).classList.remove('hide');
   window.scrollTo(0,0);
+  let nav=document.getElementById('nav'); if(nav && id!=='p-login') nav.style.display='flex';
   if(id==='p-accounts') loadAccounts();
   if(id==='p-orders') loadOrders();
   if(id==='p-finance') loadFinance();
   if(id==='p-verify') loadVerify();
   if(id==='p-dash') loadDashboard();
   if(id==='p-promos') loadPromos();
+  if(id==='p-home-promos') loadHomePromos();
+  if(id==='p-ratings'){ loadRatings(); loadReviews(); }
   if(id==='p-complaints') loadComplaints();
   if(id==='p-fare') loadFare();
   if(id==='p-livemap') setTimeout(loadLiveMap,300);
@@ -65,6 +69,7 @@ async function loadDashboard(){
   allUsers=await fetchTable('mm_customers');
   allComplaints=await fetchTable('complaints');
   allWithdrawals=await fetchTable('withdrawals');
+  allRatings=await fetchTable('mm_ratings');
   document.getElementById('statRiders').innerText=allRiders.length;
   document.getElementById('statVendors').innerText=allVendors.length;
   document.getElementById('statUsers').innerText=allUsers.length;
@@ -75,6 +80,8 @@ async function loadDashboard(){
   let openComp=allComplaints.filter(c=>c.status!=='resolved').length;
   document.getElementById('statComplaints').innerText=openComp;
   let badge=document.getElementById('complaintBadge'); if(badge) badge.innerText=openComp+' New';
+  let sr=document.getElementById('statRatings'); if(sr) sr.innerText=allRatings.length;
+  let rb=document.getElementById('ratingBadge'); if(rb) rb.innerText=allRatings.length+' New';
 }
 async function loadLiveMap(){
   if(!allRiders.length) allRiders=await fetchTable('mm_riders');
@@ -102,7 +109,6 @@ async function loadAccounts(){
   allUsers=await fetchTable('mm_customers');
   allRiders=await fetchTable('mm_riders');
   allVendors=await fetchTable('mm_vendors');
-  console.log('Loaded accounts:', allUsers.length, allRiders.length, allVendors.length, allUsers);
   renderAcc('');
 }
 function renderAcc(q){
@@ -209,13 +215,89 @@ async function loadPromos(){allPromos=await fetchTable('promos');let el=document
 async function createPromo(){let code=document.getElementById('promoCode').value.trim().toUpperCase();let desc=document.getElementById('promoDesc').value.trim();let val=Number(document.getElementById('promoValue').value);let type=document.getElementById('promoType').value;let min=Number(document.getElementById('promoMin').value||0);let exp=document.getElementById('promoExpiry').value;if(!code||!val) return alert('Enter Promo Code + Discount Value');let res=await fetch(SUPABASE_URL+'/rest/v1/promos',{method:'POST',headers,body:JSON.stringify({code:code,description:desc,value:val,type:type,min_order:min,expiry:exp||null,is_active:true,status:'active'})});if(res.ok){document.getElementById('promoResult').innerText='✅ Promo '+code+' Created! Users can now use it at Checkout.';loadPromos();}else alert('Promo failed - create promos table in Supabase');}
 async function togglePromo(i){let p=allPromos[i];let r=await fetch(SUPABASE_URL+'/rest/v1/promos?code=eq.'+encodeURIComponent(p.code),{method:'PATCH',headers,body:JSON.stringify({is_active:!p.is_active})});if(r.ok) loadPromos();}
 async function deletePromo(i){let p=allPromos[i];if(!confirm('Delete '+p.code+'?')) return;await fetch(SUPABASE_URL+'/rest/v1/promos?code=eq.'+encodeURIComponent(p.code),{method:'DELETE',headers});loadPromos();}
+function renderHomePromoPreview(){
+  let el=document.getElementById('homePromoPreview'); if(!el) return;
+  if(!allHomePromos.length){ el.innerHTML='<div class="empty">No home promos yet</div>'; return; }
+  let p=allHomePromos[homePromoIdx % allHomePromos.length];
+  let img=(p.image_url && p.image_url.trim()) ? '<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">' : '<div style="padding:10px;color:#888;font-size:12px">— Blank (Admin removed image) —</div>';
+  el.innerHTML='<div class="card promoCard"><div class="promoText"><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'</small></div>'+img+'<div style="padding:12px"><button class="btn btnO">'+(p.cta||'Order Your Delivery Today')+'</button></div></div><small>Showing '+(homePromoIdx+1)+' of '+allHomePromos.length+' — slides every 5s</small>';
+}
+async function loadHomePromos(){
+  let listEl=document.getElementById('homePromoList'); if(!listEl) return;
+  try{ let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos?order=created_at.desc&limit=20',{headers}); let d=await r.json(); allHomePromos=(d||[]).filter(p=>p.is_active!==false); }catch(e){ allHomePromos=[]; }
+  homePromoIdx=0; renderHomePromoPreview();
+  if(homePromoTimer) clearInterval(homePromoTimer);
+  if(allHomePromos.length>1) homePromoTimer=setInterval(()=>{ homePromoIdx=(homePromoIdx+1)%allHomePromos.length; renderHomePromoPreview(); },5000);
+  if(!allHomePromos.length){ listEl.innerHTML='<div class="empty">No home promos yet</div>'; return; }
+  listEl.innerHTML=allHomePromos.map(p=>'<div class="row"><span><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'<br>'+(p.image_url?'🖼️ Image set':'⬜ Blank - no image')+'</small></span><span><button class="badge" onclick="toggleHomePromo(\''+p.id+'\','+p.is_active+')">'+(p.is_active?'Deactivate':'Activate')+'</button> <button class="badge" style="background:#e74c3c" onclick="deleteHomePromo(\''+p.id+'\')">Delete</button></span></div>').join('');
+}
+async function addHomePromo(){
+  let title=document.getElementById('homePromoTitle').value.trim()||'YOU SHOP. WE DELIVER.';
+  let subtitle=document.getElementById('homePromoSubtitle').value.trim();
+  let image_url=document.getElementById('homePromoImage').value.trim()||null;
+  let cta=document.getElementById('homePromoCta').value.trim()||'Order Your Delivery Today';
+  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title,subtitle,image_url,cta,is_active:true})});
+  if(!r.ok){ alert('Add failed - check mm_promos table exists'); return; }
+  document.getElementById('homePromoResult').innerText='✅ Home Promo added — now live on ALL Users Home';
+  document.getElementById('homePromoTitle').value=''; document.getElementById('homePromoSubtitle').value=''; document.getElementById('homePromoImage').value=''; document.getElementById('homePromoCta').value='';
+  loadHomePromos();
+}
+async function toggleHomePromo(id,cur){ await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({is_active:!cur})}); loadHomePromos(); }
+async function deleteHomePromo(id){ if(!confirm('Delete this home promo?')) return; await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'DELETE',headers}); loadHomePromos(); }
+async function loadRatings(){
+  let el=document.getElementById('ratingList'); if(!el) return;
+  allRatings=await fetchTable('mm_ratings');
+  if(!allRatings.length){ el.innerHTML='<div class="empty">No ratings yet — ratings appear after Delivered</div>'; return; }
+  el.innerHTML=allRatings.map(x=>'<div class="card"><div class="row"><span>Order Ref</span><b>#'+(x.order_number||'-')+'</b></div><div class="row"><span>Customer</span><b>'+(x.customer_name||'-')+'</b></div><div class="row"><span>Rider Rating</span><b>'+'⭐'.repeat(Math.max(1,Math.min(5,x.rider_rating||5)))+' ('+(x.rider_rating||5)+'/5)</b></div><div class="row"><span>Vendor Rating</span><b>'+'⭐'.repeat(Math.max(1,Math.min(5,x.vendor_rating||5)))+' ('+(x.vendor_rating||5)+'/5)</b></div><div class="row"><span>Comment</span><b style="text-align:right;white-space:normal">'+(x.comment||'-')+'</b></div></div>').join('');
+}
+async function loadReviews(){
+  let el=document.getElementById('reviewList'); if(!el) return;
+  allReviews=await fetchTable('mm_reviews');
+  if(!allReviews.length){ el.innerHTML='<div class="empty">No reviews yet</div>'; return; }
+  el.innerHTML=allReviews.map(x=>'<div class="row"><span><b>'+(x.customer_name||'Customer')+'</b><br><small>'+(x.comment||'')+'</small></span><b>'+'⭐'.repeat(Math.max(1,Math.min(5,x.rating||5)))+'</b></div>').join('');
+}
 function setCompFilter(f){compFilter=f;['open','res','all'].forEach(x=>document.getElementById('comp-'+x+'-btn').classList.remove('on'));if(f==='open') document.getElementById('comp-open-btn').classList.add('on');if(f==='resolved') document.getElementById('comp-res-btn').classList.add('on');if(f==='all') document.getElementById('comp-all-btn').classList.add('on');renderComplaints();}
 async function loadComplaints(){allComplaints=await fetchTable('complaints');renderComplaints();}
 function renderComplaints(){let el=document.getElementById('complaintList'); if(!el) return;let list=compFilter==='all'?allComplaints:compFilter==='resolved'?allComplaints.filter(c=>c.status==='resolved'):allComplaints.filter(c=>c.status!=='resolved');let h='';list.forEach((c,i)=>{let idx=allComplaints.indexOf(c);h+='<div class="row" onclick="openComplaint('+idx+')"><span><b>#'+c.id+' - '+(c.customer_name||c.name||'User')+'</b><br><small>'+(c.message||c.subject||'').slice(0,60)+' • Order '+(c.order_id||'-')+' • '+(c.created_at||'')+'</small></span><span style="color:'+(c.status==='resolved'?'green':'#e74c3c')+'"><b>'+(c.status||'open').toUpperCase()+'</b><br>› View</span></div>';});el.innerHTML=h||'<div class="empty">No complaints. Users send from Mobile App > Support > Report Issue.</div>';}
 function openComplaint(idx){currentComplaint=allComplaints[idx];document.getElementById('compDetail').style.display='block';document.getElementById('compDetailBody').innerHTML='<div class="row"><span>From</span><b>'+(currentComplaint.customer_name||currentComplaint.name||'-')+'</b></div><div class="row"><span>Email</span><b>'+(currentComplaint.email||'-')+'</b></div><div class="row"><span>Order</span><b>#'+(currentComplaint.order_id||'-')+'</b></div><div class="row"><span>Message</span><b>'+(currentComplaint.message||currentComplaint.subject||'-')+'</b></div><div class="row"><span>Status</span><b>'+(currentComplaint.status||'open')+'</b></div><div class="row"><span>Admin Reply</span><b>'+(currentComplaint.admin_reply||'No reply yet')+'</b></div>';}
 async function replyComplaint(){if(!currentComplaint) return;let txt=document.getElementById('compReply').value.trim();if(!txt) return alert('Type reply');let r=await fetch(SUPABASE_URL+'/rest/v1/complaints?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({admin_reply:txt,status:'replied'})});if(r.ok){alert('Reply sent');loadComplaints();}}
 async function resolveComplaint(){if(!currentComplaint) return;let r=await fetch(SUPABASE_URL+'/rest/v1/complaints?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({status:'resolved'})});if(r.ok){alert('✅ Complaint Resolved');loadComplaints();}}
-async function loadOrders(){let el=document.getElementById('orderList'); if(!el) return;allOrders=await fetchTable('mm_orders');document.getElementById('activeOrders').innerText=allOrders.filter(o=>(o.order_status||o.status)!=='delivered'&&(o.order_status||o.status)!=='cancelled').length;document.getElementById('transitOrders').innerText=allOrders.filter(o=>['delivering','pickedUp','picked_up','in_transit'].includes(o.order_status||o.status)).length;let h='';allOrders.forEach(o=>{h+='<div class="row"><span><b>Order #'+(o.order_number||o.id)+' • '+(o.customer_name||'-')+'</b><br><small>'+(o.items||'-')+' • '+(o.payment_method||o.payment_status||'-')+' • '+(o.order_status||o.status||'-')+'</small></span><b>'+fmt(o.total_amount||o.total||0)+'</b></div>';});el.innerHTML=h||'No orders yet';}
+function filterAdminOrders(f){
+  if(f) adminOrderFilter=f;
+  ['all','pending','transit','delivered'].forEach(x=>{ let e=document.getElementById('otab-'+x); if(e) e.classList.toggle('on',x===adminOrderFilter); });
+  renderAdminOrders();
+}
+function renderAdminOrders(){
+  let el=document.getElementById('orderList'); if(!el) return;
+  let q=(document.getElementById('orderSearch')?document.getElementById('orderSearch').value.trim().toLowerCase():'');
+  let list=allOrders.filter(o=>{
+    let st=(o.order_status||o.status||'').toLowerCase();
+    if(adminOrderFilter==='pending' && !['pending','preparing','prepared','ready','accepted'].includes(st)) return false;
+    if(adminOrderFilter==='transit' && !['searching_rider','rider_assigned','picked_up','pickedup','delivering','in_transit'].includes(st)) return false;
+    if(adminOrderFilter==='delivered' && st!=='delivered') return false;
+    if(q && !(String(o.order_number||o.id||'').toLowerCase().includes(q) || String(o.customer_name||'').toLowerCase().includes(q) || String(o._items||'').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if(!list.length){ el.innerHTML='<div class="empty">No orders for this filter</div>'; return; }
+  el.innerHTML=list.map(o=>{
+    let st=(o.order_status||o.status||'-');
+    let isDel=st==='delivered';
+    return '<div class="card '+(isDel?'delivered':'')+'" style="margin:8px 0"><div class="row"><span>Ref</span><b>#'+(o.order_number||o.id)+'</b></div><div class="row"><span>Customer</span><b>'+(o.customer_name||'-')+'</b></div><div class="row"><span>Items</span><b style="text-align:right;white-space:normal">'+(o._items||o.items||'-')+'</b></div><div class="row addrRow"><span>Delivery To</span><b class="addrVal">'+(o.delivery_address||'-')+'</b></div><div class="row"><span>Total</span><b>'+fmt(o.total_amount||o.total||0)+'</b></div><div class="row"><span>Status</span><b style="color:'+(isDel?'#00aa55':'#1a2f4a')+'">'+String(st).toUpperCase()+(isDel?' ✅':'')+'</b></div></div>';
+  }).join('');
+}
+async function loadOrders(){
+  let el=document.getElementById('orderList'); if(!el) return;
+  el.innerHTML='Loading...';
+  allOrders=await fetchTable('mm_orders');
+  try{
+    let items=await fetchTable('mm_order_items');
+    let byOrder={}; (items||[]).forEach(it=>{ if(!byOrder[it.order_id]) byOrder[it.order_id]=[]; byOrder[it.order_id].push(it.item_name+' x'+(it.quantity||1)); });
+    allOrders.forEach(o=>{ o._items=(byOrder[o.id]||[]).join(', ')||o.items||'-'; });
+  }catch(e){}
+  let activeEl=document.getElementById('activeOrders'); if(activeEl) activeEl.innerText=allOrders.filter(o=>!['delivered','cancelled'].includes((o.order_status||o.status||'').toLowerCase())).length;
+  let trEl=document.getElementById('transitOrders'); if(trEl) trEl.innerText=allOrders.filter(o=>['delivering','picked_up','pickedup','in_transit','rider_assigned','searching_rider'].includes((o.order_status||o.status||'').toLowerCase())).length;
+  renderAdminOrders();
+}
 async function loadVerify(){let el=document.getElementById('verifyList'); if(!el) return;await loadDashboard();let h='';allRiders.forEach(r=>{if((r.order_status||r.status)!=='active') h+='<div class="row"><span><b>'+(r.full_name||r.name)+'</b><br><small>'+(r.staff_id||r.id)+' • '+r.phone+'</small></span><button class="badge" onclick="approveRider(\''+r.staff_id+'\')">APPROVE</button></div>';});allVendors.forEach(v=>{if((v.order_status||v.status)!=='active') h+='<div class="row"><span><b>'+(v.store_name||v.business_name||v.name)+'</b><br><small>'+(v.vendor_id||v.id)+' • '+v.phone+'</small></span><button class="badge" onclick="approveVendor(\''+v.vendor_id+'\')">APPROVE</button></div>';});el.innerHTML=h||'<div class="empty">All riders & vendors approved ✅</div>';}
 async function approveRider(id){await fetch(SUPABASE_URL+'/rest/v1/mm_riders?staff_id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({status:'active',is_active:true})});alert('Rider Approved');loadVerify();}
 async function approveVendor(id){await fetch(SUPABASE_URL+'/rest/v1/mm_vendors?vendor_id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({status:'active',is_active:true,is_open:true})});alert('Vendor Approved');loadVerify();}
