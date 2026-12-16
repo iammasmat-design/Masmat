@@ -47,14 +47,14 @@
 <div id="p-detail" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title" id="detailTitle">MANAGE ACCOUNT</div>
-<div class="card"><div style="display:flex;gap:10px;align-items:center"><div style="width:60px;height:60px;border-radius:50%;background:#e8eef2;font-size:30px;display:flex;align-items:center;justify-content:center">👤</div><div><b id="detailName">—</b><br><small id="detailEmail">—</small><br><small id="detailID">ID: —</small><br><small id="detailStatus">Status: —</small></div></div></div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center"><img id="detailPhoto" src="" style="width:60px;height:60px;border-radius:50%;object-fit:cover;background:#e8eef2;display:none"><div id="detailPhotoFallback" style="width:60px;height:60px;border-radius:50%;background:#e8eef2;font-size:30px;display:flex;align-items:center;justify-content:center">👤</div><div><b id="detailName">—</b><br><small id="detailEmail">—</small><br><small id="detailID">ID: —</small><br><small id="detailStatus">Status: —</small></div></div></div>
 <div class="card"><b>ACCOUNT ACTIONS — CONNECTED TO SUPABASE</b><br><small>Suspend blocks login. Disable hides vendor / blocks rider. Reset sets new password.</small><br><br>
 <div style="display:flex;gap:8px"><button class="btn" style="background:#e74c3c" onclick="suspendAccount()">⛔ SUSPEND ACCOUNT</button><button class="btn" style="background:#27ae60" onclick="unsuspendAccount()">✅ UNSUSPEND</button></div><br>
 <div style="display:flex;gap:8px"><button class="btn" style="background:#1a2f4a" onclick="resetPassword()">🔑 RESET PASSWORD</button><button class="btn" style="background:#f58220" onclick="toggleDisable()">🚫 DISABLE / ENABLE</button></div>
 <br><div class="row"><span>Current Status</span><b id="detailStatus2">—</b></div>
 <div class="row"><span>Can Login?</span><b id="detailCanLogin">—</b></div>
 </div>
-<div class="card" style="border:2px solid #f58220"><b>🎁 ISSUE PROMO TO THIS USER</b><br><small>Give this user a personal discount</small><br><br><input id="issuePromoCode" placeholder="🎁 Promo Code e.g. MASMAT10"><input id="issuePromoValue" placeholder="💰 Discount Value e.g. 500 or 10"><select id="issuePromoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="amount">Fixed Amount ₦ OFF</option><option value="percent">Percent % OFF</option></select><button class="btn" style="background:#f58220" onclick="issuePromoToUser()">🎁 Issue Promo to This User</button><div id="issuePromoResult" style="margin-top:8px;color:green;font-weight:800"></div></div>
+<div class="card" id="issuePromoCard" style="border:2px solid #f58220"><b>🎁 ISSUE PROMO TO THIS USER</b><br><small>Give this user a personal discount</small><br><br><input id="issuePromoCode" placeholder="🎁 Promo Code e.g. MASMAT10"><input id="issuePromoValue" placeholder="💰 Discount Value e.g. 500 or 10"><select id="issuePromoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="amount">Fixed Amount ₦ OFF</option><option value="percent">Percent % OFF</option></select><button class="btn" style="background:#f58220" onclick="issuePromoToUser()">🎁 Issue Promo to This User</button><div id="issuePromoResult" style="margin-top:8px;color:green;font-weight:800"></div></div>
 <div class="card"><b>ACCOUNT HISTORY — Same MM- Ref as Mobile App</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
 </div>
 <div id="p-add" class="hide">
@@ -65,7 +65,9 @@
 <input id="addName" placeholder="👤 Rider Name / Business Name">
 <input id="addEmail" placeholder="✉️ Email Address">
 <input id="addPhone" placeholder="📱 Phone Number">
-<input id="addPhoto" placeholder="📷 Photo Link (Optional - ImgBB link)">
+<label style="font-size:13px;font-weight:800">📷 Photo — Upload from Phone</label>
+<input id="addPhotoFile" type="file" accept="image/*" onchange="previewAddPhoto(event)">
+<img id="addPhotoPreview" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:none;margin:8px 0">
 <input id="addID" placeholder="🪪 Staff ID - Admin Generates (e.g. R-1025)">
 <button type="button" class="btn" style="background:#f58220;margin-bottom:10px" onclick="generateID()">🎲 GENERATE ID</button>
 <input id="addPass" placeholder="🔒 Password - Admin Generates">
@@ -110,7 +112,9 @@
 <div class="card" style="border:2px solid #f58220"><b>➕ ADD HOME PROMO</b><br><br>
 <input id="homePromoTitle" placeholder="Title e.g. YOU SHOP. WE DELIVER.">
 <input id="homePromoSubtitle" placeholder="Subtitle e.g. From Stores & Restaurants Straight To Your Door">
-<input id="homePromoImage" placeholder="Image URL — leave EMPTY for blank / text only">
+<label style="font-size:13px;font-weight:800">📷 Promo Photo — Upload from Phone</label>
+<input id="homePromoImageFile" type="file" accept="image/*" onchange="previewHomePromoFile(event)">
+<img id="homePromoPreviewImg" style="width:100%;height:190px;object-fit:cover;border-radius:12px;display:none;margin:8px 0">
 <input id="homePromoCta" placeholder="Button e.g. Order Your Delivery Today">
 <button class="btn" onclick="addHomePromo()">✅ Add Home Promo</button>
 <div id="homePromoResult" style="margin-top:10px;font-weight:800;color:green"></div></div>
