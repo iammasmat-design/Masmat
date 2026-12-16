@@ -108,14 +108,27 @@
 <div id="p-home-promos" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title">HOME PROMOS — PROMOTIONS & OFFERS 🖼️</div>
-<div class="card"><small>Shows on ALL Users Homepage only. 1 promo = static. 2+ promos = slideshow every 5s. Empty Image = blank.</small></div>
+<div class="card"><small>Shows on ALL Users Homepage only. 1 promo = static. 2+ promos = slideshow every 5s. Photo only = no text forced.</small></div>
 <div class="card" style="border:2px solid #f58220"><b>➕ ADD HOME PROMO</b><br><br>
-<input id="homePromoTitle" placeholder="Title e.g. YOU SHOP. WE DELIVER.">
-<input id="homePromoSubtitle" placeholder="Subtitle e.g. From Stores & Restaurants Straight To Your Door">
 <label style="font-size:13px;font-weight:800">📷 Promo Photo — Upload from Phone</label>
 <input id="homePromoImageFile" type="file" accept="image/*" onchange="previewHomePromoFile(event)">
+<div id="homePromoEditor" style="display:none;margin-top:10px">
+<div style="font-size:13px;font-weight:800">✏️ Edit Photo — Drag to move, Slide to zoom</div>
+<div id="homePromoCropBox" style="width:100%;height:190px;border-radius:12px;overflow:hidden;background:#eee;position:relative;touch-action:none;cursor:grab">
+<img id="homePromoEditorImg" style="position:absolute;left:0;top:0;transform-origin:0 0;max-width:none">
+</div>
+<label style="font-size:12px">🔍 Zoom</label>
+<input id="homePromoZoom" type="range" min="1" max="3" step="0.01" value="1" oninput="updateHomePromoEditor()">
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn" style="background:#27ae60" onclick="applyHomePromoCrop()">✅ Use This Crop</button>
+<button class="btn" style="background:#aaa" onclick="cancelHomePromoCrop()">↩ Reset</button>
+</div>
+<small>Drag photo inside box to reposition. Zoom to fill banner.</small>
+</div>
 <img id="homePromoPreviewImg" style="width:100%;height:190px;object-fit:cover;border-radius:12px;display:none;margin:8px 0">
-<input id="homePromoCta" placeholder="Button e.g. Order Your Delivery Today">
+<input id="homePromoTitle" placeholder="Title (Optional — leave empty for photo only)">
+<input id="homePromoSubtitle" placeholder="Subtitle (Optional — leave empty for photo only)">
+<input id="homePromoCta" placeholder="Button (Optional — e.g. Order Now)">
 <button class="btn" onclick="addHomePromo()">✅ Add Home Promo</button>
 <div id="homePromoResult" style="margin-top:10px;font-weight:800;color:green"></div></div>
 <div class="card"><b>Live Preview — Exactly as User Sees (slides every 5s)</b><div id="homePromoPreview">Loading...</div></div>
