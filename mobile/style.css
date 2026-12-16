@@ -21,6 +21,14 @@
 #cancelOrderBtn{transition:opacity .2s}
 #orderAgainBtn,#orderAgainEmptyBtn{background:#f58220!important}
 #trackRiderPhoto{width:55px;height:55px;border-radius:50%;object-fit:cover}
-#riderReqMap,#vendorLiveMap,#riderPickupMap,#riderDeliverMap{border:1px solid #e8eef2}
+#riderReqMap,#vendorLiveMap,#riderPickupMap,#riderDeliverMap,#addrMap{border:1px solid #e8eef2}
 #riderReqDetails,#riderPickupDetails,#riderDeliverDetails,#vendorRiderInfo{font-size:13px}
 #vendorLiveMapWrap{margin-top:10px}
+#homeTrackCard{transition:opacity .2s}
+#homeTrackBtn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
+#promoBox{margin-top:8px}
+#promoToggle{width:auto!important;margin:0!important;accent-color:#f58220}
+#payBreakdown{font-size:14px}
+#payBreakdown .row{font-size:14px}
+#promoMsg{display:block;margin-top:6px;font-size:12px}
+#addrMap{height:180px;border-radius:12px}
