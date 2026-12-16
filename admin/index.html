@@ -19,15 +19,17 @@
 <div class="grid2">
 <div class="tile" onclick="show('p-accounts')"><div class="tileIcon">👥</div><b>MANAGE ACCOUNTS</b><small>Users, Riders & Vendors</small></div>
 <div class="tile" onclick="show('p-verify')"><div class="tileIcon">✅</div><b>VERIFICATION</b><small>Approve Riders & Vendors</small></div>
-<div class="tile" onclick="show('p-orders')"><div class="tileIcon">📈</div><b>ORDERS</b><small>Live Orders</small></div>
+<div class="tile" onclick="show('p-orders')"><div class="tileIcon">📈</div><b>ORDERS</b><small>Live Orders • MM- Ref</small></div>
 <div class="tile" onclick="show('p-complaints')"><div class="tileIcon">📩</div><b>COMPLAINTS</b><small>From Users</small><br><b id="complaintBadge" style="color:#e74c3c">0 New</b></div>
 <div class="tile" onclick="show('p-promos')"><div class="tileIcon">🎁</div><b>PROMOS</b><small>Give Discounts</small></div>
+<div class="tile" onclick="show('p-home-promos')" style="border:2px solid #f58220"><div class="tileIcon">🖼️</div><b>HOME PROMOS</b><small>Promotions & Offers</small><br><small>Shows on Users Home</small></div>
+<div class="tile" onclick="show('p-ratings')" style="border:2px solid #f58220"><div class="tileIcon">⭐</div><b>RATINGS</b><small>Rate Rider + Vendor</small><br><b id="ratingBadge" style="color:#f58220">0 New</b></div>
 <div class="tile" onclick="show('p-finance')"><div class="tileIcon">💰</div><b>FINANCE</b><small>Paystack + Cash + Payouts</small></div>
 <div class="tile" onclick="show('p-fare')"><div class="tileIcon">⚙️</div><b>FARE RULES</b><small>Set Pricing</small></div>
 <div class="tile" onclick="show('p-dispute')"><div class="tileIcon">⚖️</div><b>DISPUTES</b><small>Resolve Issues</small></div>
 <div class="tile" onclick="show('p-livemap')" style="border:2px solid #27ae60"><div class="tileIcon">🗺️</div><b>LIVE MAP</b><small>See All Online Riders</small></div>
 </div>
-<div class="card"><b>Quick Stats - Live from Supabase</b><div class="row"><span>Total Riders</span><b id="statRiders">0</b></div><div class="row"><span>Total Vendors</span><b id="statVendors">0</b></div><div class="row"><span>Total Users</span><b id="statUsers">0</b></div><div class="row"><span>Total Orders</span><b id="statOrders">0</b></div><div class="row"><span>Revenue (All Payments)</span><b id="statRevenue">₦0</b></div><div class="row"><span>Pending Withdrawals</span><b id="statWithdraw">0</b></div><div class="row"><span>Open Complaints</span><b id="statComplaints">0</b></div></div>
+<div class="card"><b>Quick Stats - Live from Supabase</b><div class="row"><span>Total Riders</span><b id="statRiders">0</b></div><div class="row"><span>Total Vendors</span><b id="statVendors">0</b></div><div class="row"><span>Total Users</span><b id="statUsers">0</b></div><div class="row"><span>Total Orders</span><b id="statOrders">0</b></div><div class="row"><span>Revenue (All Payments)</span><b id="statRevenue">₦0</b></div><div class="row"><span>Pending Withdrawals</span><b id="statWithdraw">0</b></div><div class="row"><span>Open Complaints</span><b id="statComplaints">0</b></div><div class="row"><span>New Ratings</span><b id="statRatings">0</b></div></div>
 <div class="card" style="border:2px solid #f58220"><b>➕ ADD NEW MEMBER</b><br><small>Admin generates ID + Password</small><br><br><button class="btn" onclick="show('p-add')">➕ ADD RIDER / VENDOR →</button></div>
 </div>
 <div id="p-livemap" class="hide">
@@ -53,7 +55,7 @@
 <div class="row"><span>Can Login?</span><b id="detailCanLogin">—</b></div>
 </div>
 <div class="card" style="border:2px solid #f58220"><b>🎁 ISSUE PROMO TO THIS USER</b><br><small>Give this user a personal discount</small><br><br><input id="issuePromoCode" placeholder="🎁 Promo Code e.g. MASMAT10"><input id="issuePromoValue" placeholder="💰 Discount Value e.g. 500 or 10"><select id="issuePromoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="amount">Fixed Amount ₦ OFF</option><option value="percent">Percent % OFF</option></select><button class="btn" style="background:#f58220" onclick="issuePromoToUser()">🎁 Issue Promo to This User</button><div id="issuePromoResult" style="margin-top:8px;color:green;font-weight:800"></div></div>
-<div class="card"><b>ACCOUNT HISTORY</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
+<div class="card"><b>ACCOUNT HISTORY — Same MM- Ref as Mobile App</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
 </div>
 <div id="p-add" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
@@ -83,12 +85,13 @@
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title">ORDER MONITORING</div>
 <div class="grid2"><div class="card" style="text-align:center"><small>ACTIVE ORDERS</small><br><b style="font-size:30px" id="activeOrders">0</b></div><div class="card" style="text-align:center"><small>IN TRANSIT</small><br><b style="font-size:30px" id="transitOrders">0</b></div></div>
-<div class="card"><div class="tabs"><button class="on">LIVE ORDERS</button></div><div id="orderList" style="margin-top:10px">Loading...</div></div>
+<div class="card"><input id="orderSearch" oninput="filterAdminOrders()" placeholder="🔍 Search by MM- Ref, Customer, Items..."><div class="tabs"><button id="otab-all" class="on" onclick="filterAdminOrders('all')">All</button><button id="otab-pending" onclick="filterAdminOrders('pending')">Pending</button><button id="otab-transit" onclick="filterAdminOrders('transit')">In Transit</button><button id="otab-delivered" onclick="filterAdminOrders('delivered')">Delivered</button></div><div id="orderList" style="margin-top:10px">Loading...</div></div>
 </div>
 <div id="p-promos" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title">PROMOS — GIVE TO USERS 🎁</div>
-<div class="card" style="border:2px solid #f58220"><b>➕ CREATE NEW PROMO</b><br><br>
+<div class="card"><small>Discount Codes — for Checkout Promo Code box. For Homepage banner, use HOME PROMOS tile.</small><br><br><button class="btn btnO" onclick="show('p-home-promos')">🖼️ Go to Home Promos →</button></div>
+<div class="card" style="border:2px solid #f58220"><b>➕ CREATE NEW PROMO CODE</b><br><br>
 <input id="promoCode" placeholder="🎁 Promo Code e.g. MASMAT10">
 <input id="promoDesc" placeholder="📝 Description e.g. 10% off first order">
 <input id="promoValue" placeholder="💰 Discount - Number only, e.g. 10 for 10% or 500 for ₦500 off">
@@ -98,7 +101,27 @@
 <button class="btn" onclick="createPromo()">✅ Create Promo</button>
 <div id="promoResult" style="margin-top:10px;font-weight:800;color:green"></div>
 </div>
-<div class="card"><b>All Promos</b><div id="promoList">Loading...</div></div>
+<div class="card"><b>All Promo Codes</b><div id="promoList">Loading...</div></div>
+</div>
+<div id="p-home-promos" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">HOME PROMOS — PROMOTIONS & OFFERS 🖼️</div>
+<div class="card"><small>Shows on ALL Users Homepage only. 1 promo = static. 2+ promos = slideshow every 5s. Empty Image = blank.</small></div>
+<div class="card" style="border:2px solid #f58220"><b>➕ ADD HOME PROMO</b><br><br>
+<input id="homePromoTitle" placeholder="Title e.g. YOU SHOP. WE DELIVER.">
+<input id="homePromoSubtitle" placeholder="Subtitle e.g. From Stores & Restaurants Straight To Your Door">
+<input id="homePromoImage" placeholder="Image URL — leave EMPTY for blank / text only">
+<input id="homePromoCta" placeholder="Button e.g. Order Your Delivery Today">
+<button class="btn" onclick="addHomePromo()">✅ Add Home Promo</button>
+<div id="homePromoResult" style="margin-top:10px;font-weight:800;color:green"></div></div>
+<div class="card"><b>Live Preview — Exactly as User Sees (slides every 5s)</b><div id="homePromoPreview">Loading...</div></div>
+<div class="card"><b>All Home Promos</b><div id="homePromoList">Loading...</div></div>
+</div>
+<div id="p-ratings" class="hide">
+<button class="back" onclick="goBack()">← Back</button>
+<div class="title">RATINGS ⭐ — AFTER DELIVERY</div>
+<div class="card"><b>User rated Rider + Vendor + Comment — Same MM- Ref</b><div id="ratingList" style="margin-top:10px">Loading...</div></div>
+<div class="card"><b>Vendor Reviews / Comments</b><div id="reviewList" style="margin-top:10px">Loading...</div></div>
 </div>
 <div id="p-complaints" class="hide">
 <button class="back" onclick="goBack()">← Back</button>
@@ -115,7 +138,7 @@
 <button class="back" onclick="goBack()">← Back</button>
 <div class="title">FINANCIAL REPORTS 💰</div>
 <div class="card"><b>OVERVIEW — ALIGNED WITH MOBILE APP</b><div class="grid2"><div><small>TOTAL REVENUE</small><br><b style="font-size:20px" id="finRev">₦0</b></div><div><small>MASMAT COMMISSION</small><br><b style="font-size:20px" id="finComm">₦0</b></div></div><br><div class="row"><span>Paystack (Card / Transfer / USSD)</span><b id="finPaystack">₦0</b></div><div class="row"><span>Cash on Delivery</span><b id="finCash">₦0</b></div><div class="row"><span>Vendor Payouts Pending</span><b id="finPay">₦0</b></div></div>
-<div class="card"><b>PAYMENT LOGS</b><div id="payList" style="margin-top:10px">Loading...</div></div>
+<div class="card"><b>PAYMENT LOGS — Same MM- Ref</b><div id="payList" style="margin-top:10px">Loading...</div></div>
 <div class="card" style="border:2px solid #f58220"><b>💸 WITHDRAWAL REQUESTS (Vendor)</b><br><small>Admin approves Mon & Thu</small><div id="withdrawList" style="margin-top:10px">Loading...</div></div>
 <div class="card"><b>🏍️ RIDER PAYOUTS</b><br><small>Admin pays every Monday. Mark as Paid.</small><div id="riderPayoutList" style="margin-top:10px">Loading...</div></div>
 </div>
