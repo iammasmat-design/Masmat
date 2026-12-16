@@ -6,6 +6,7 @@ let hist=[],accType='users',addType='rider',compFilter='open',currentDetail=null
 let allUsers=[],allRiders=[],allVendors=[],allOrders=[],allPromos=[],allComplaints=[],allWithdrawals=[];
 let allHomePromos=[], homePromoIdx=0, homePromoTimer=null, adminOrderFilter='all', allRatings=[], allReviews=[];
 let homePromoImageData=null, addPhotoData=null;
+let homePromoOrigImg=null, homePromoZoom=1, homePromoPos={x:0,y:0}, homePromoDragging=false, homePromoLast={x:0,y:0};
 let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap','p-home-promos','p-ratings'];
 let _adminMap=null;
 function adminLogin(){
@@ -68,7 +69,6 @@ async function loadDashboard(){
   allUsers=await fetchTable('mm_customers');
   allWithdrawals=await fetchTable('withdrawals');
   allRatings=await fetchTable('mm_ratings');
-  // Complaints from all possible tables
   allComplaints=[]; for(let t of ['complaints','mm_complaints','mm_reports','mm_support']){ let d=await fetchTable(t); if(d.length) allComplaints=allComplaints.concat(d.map(c=>({...c,_table:t}))); }
   document.getElementById('statRiders').innerText=allRiders.length;
   document.getElementById('statVendors').innerText=allVendors.length;
@@ -250,8 +250,10 @@ function renderHomePromoPreview(){
   let el=document.getElementById('homePromoPreview'); if(!el) return;
   if(!allHomePromos.length){ el.innerHTML='<div class="empty">No home promos yet</div>'; return; }
   let p=allHomePromos[homePromoIdx % allHomePromos.length];
-  let img=(p.image_url && String(p.image_url).trim()) ? '<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">' : '<div style="padding:10px;color:#888;font-size:12px">— Blank (Admin removed image) —</div>';
-  el.innerHTML='<div class="card promoCard"><div class="promoText"><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'</small></div>'+img+'<div style="padding:12px"><button class="btn btnO">'+(p.cta||'Order Your Delivery Today')+'</button></div></div><small>Showing '+(homePromoIdx+1)+' of '+allHomePromos.length+' — slides every 5s</small>';
+  let img=(p.image_url && String(p.image_url).trim()) ? '<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">' : '<div style="padding:10px;color:#888;font-size:12px">— Blank —</div>';
+  let txt=(p.title||p.subtitle) ? '<div class="promoText">'+(p.title?'<b>'+p.title+'</b><br>':'')+'<small>'+(p.subtitle||'')+'</small></div>' : '';
+  let btn=p.cta ? '<div style="padding:12px"><button class="btn btnO">'+p.cta+'</button></div>' : '';
+  el.innerHTML='<div class="card promoCard">'+txt+img+btn+'</div><small>Showing '+(homePromoIdx+1)+' of '+allHomePromos.length+' — slides every 5s</small>';
 }
 async function loadHomePromos(){
   let listEl=document.getElementById('homePromoList'); if(!listEl) return;
@@ -260,22 +262,87 @@ async function loadHomePromos(){
   if(homePromoTimer) clearInterval(homePromoTimer);
   if(allHomePromos.length>1) homePromoTimer=setInterval(()=>{ homePromoIdx=(homePromoIdx+1)%allHomePromos.length; renderHomePromoPreview(); },5000);
   if(!allHomePromos.length){ listEl.innerHTML='<div class="empty">No home promos yet</div>'; return; }
-  listEl.innerHTML=allHomePromos.map(p=>'<div class="row"><span><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'<br>'+(p.image_url?'🖼️ Image set':'⬜ Blank - no image')+'</small></span><span><button class="badge" onclick="toggleHomePromo(\''+p.id+'\','+p.is_active+')">'+(p.is_active?'Deactivate':'Activate')+'</button> <button class="badge" style="background:#e74c3c" onclick="deleteHomePromo(\''+p.id+'\')">Delete</button></span></div>').join('');
+  listEl.innerHTML=allHomePromos.map(p=>'<div class="row"><span><b>'+(p.title||'(Photo only)')+'</b><br><small>'+(p.subtitle||'')+'<br>'+(p.image_url?'🖼️ Image set':'⬜ Blank - no image')+'</small></span><span><button class="badge" onclick="toggleHomePromo(\''+p.id+'\','+p.is_active+')">'+(p.is_active?'Deactivate':'Activate')+'</button> <button class="badge" style="background:#e74c3c" onclick="deleteHomePromo(\''+p.id+'\')">Delete</button></span></div>').join('');
 }
 function previewHomePromoFile(e){
   let f=e.target.files[0]; if(!f) return;
-  let r=new FileReader(); r.onload=function(ev){ homePromoImageData=ev.target.result; let img=document.getElementById('homePromoPreviewImg'); if(img){ img.src=homePromoImageData; img.style.display='block'; } }; r.readAsDataURL(f);
+  let r=new FileReader();
+  r.onload=function(ev){
+    homePromoOrigImg=new Image();
+    homePromoOrigImg.onload=function(){
+      homePromoZoom=1; homePromoPos={x:0,y:0};
+      let box=document.getElementById('homePromoCropBox');
+      let img=document.getElementById('homePromoEditorImg');
+      img.src=ev.target.result;
+      let w=box.clientWidth;
+      let scale=w / homePromoOrigImg.naturalWidth;
+      img.style.width=(homePromoOrigImg.naturalWidth*scale)+'px';
+      img.style.height=(homePromoOrigImg.naturalHeight*scale)+'px';
+      img.style.left='0px'; img.style.top='0px';
+      let ed=document.getElementById('homePromoEditor'); if(ed) ed.style.display='block';
+      let pv=document.getElementById('homePromoPreviewImg'); if(pv) pv.style.display='none';
+      homePromoImageData=null;
+      setupHomePromoDrag();
+    };
+    homePromoOrigImg.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+function updateHomePromoEditor(){
+  let img=document.getElementById('homePromoEditorImg'); if(!img||!homePromoOrigImg) return;
+  homePromoZoom=parseFloat(document.getElementById('homePromoZoom').value);
+  let box=document.getElementById('homePromoCropBox');
+  let baseScale=box.clientWidth / homePromoOrigImg.naturalWidth;
+  let w=homePromoOrigImg.naturalWidth*baseScale*homePromoZoom;
+  let h=homePromoOrigImg.naturalHeight*baseScale*homePromoZoom;
+  img.style.width=w+'px'; img.style.height=h+'px';
+  let maxX=0, maxY=0, minX=box.clientWidth-w, minY=box.clientHeight-h;
+  homePromoPos.x=Math.min(maxX,Math.max(minX,homePromoPos.x));
+  homePromoPos.y=Math.min(maxY,Math.max(minY,homePromoPos.y));
+  img.style.left=homePromoPos.x+'px'; img.style.top=homePromoPos.y+'px';
+}
+function setupHomePromoDrag(){
+  let box=document.getElementById('homePromoCropBox'); if(!box||box._dragBound) return; box._dragBound=true;
+  let start=(e)=>{ homePromoDragging=true; let p=e.touches?e.touches[0]:e; homePromoLast={x:p.clientX,y:p.clientY}; box.style.cursor='grabbing'; };
+  let move=(e)=>{ if(!homePromoDragging) return; e.preventDefault(); let p=e.touches?e.touches[0]:e; homePromoPos.x+=p.clientX-homePromoLast.x; homePromoPos.y+=p.clientY-homePromoLast.y; homePromoLast={x:p.clientX,y:p.clientY}; updateHomePromoEditor(); };
+  let end=()=>{ homePromoDragging=false; box.style.cursor='grab'; };
+  box.addEventListener('mousedown',start); window.addEventListener('mousemove',move); window.addEventListener('mouseup',end);
+  box.addEventListener('touchstart',start,{passive:true}); box.addEventListener('touchmove',move,{passive:false}); box.addEventListener('touchend',end);
+}
+function applyHomePromoCrop(){
+  if(!homePromoOrigImg) return;
+  let box=document.getElementById('homePromoCropBox');
+  let img=document.getElementById('homePromoEditorImg');
+  let canvas=document.createElement('canvas'); canvas.width=1200; canvas.height=675;
+  let ctx=canvas.getContext('2d');
+  let scale=homePromoOrigImg.naturalWidth / parseFloat(img.style.width);
+  let sx=(-homePromoPos.x)*scale;
+  let sy=(-homePromoPos.y)*scale;
+  let sw=box.clientWidth*scale;
+  let sh=box.clientHeight*scale;
+  ctx.drawImage(homePromoOrigImg, sx, sy, sw, sh, 0, 0, 1200, 675);
+  homePromoImageData=canvas.toDataURL('image/jpeg',0.85);
+  let prev=document.getElementById('homePromoPreviewImg');
+  if(prev){ prev.src=homePromoImageData; prev.style.display='block'; }
+  let ed=document.getElementById('homePromoEditor'); if(ed) ed.style.display='none';
+  alert('✅ Photo cropped! Now tap Add Home Promo.');
+}
+function cancelHomePromoCrop(){
+  let ed=document.getElementById('homePromoEditor'); if(ed) ed.style.display='none';
+  homePromoImageData=null; homePromoOrigImg=null;
+  let fi=document.getElementById('homePromoImageFile'); if(fi) fi.value='';
 }
 async function addHomePromo(){
-  let title=document.getElementById('homePromoTitle').value.trim()||'YOU SHOP. WE DELIVER.';
-  let subtitle=document.getElementById('homePromoSubtitle').value.trim();
+  let title=document.getElementById('homePromoTitle').value.trim()||'';
+  let subtitle=document.getElementById('homePromoSubtitle').value.trim()||'';
   let image_url=homePromoImageData || null;
-  let cta=document.getElementById('homePromoCta').value.trim()||'Order Your Delivery Today';
-  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title,subtitle,image_url,cta,is_active:true})});
+  let cta=document.getElementById('homePromoCta').value.trim()||'';
+  if(!image_url && !title){ return alert('Upload a photo OR enter a title'); }
+  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title:title||null,subtitle:subtitle||null,image_url,cta:cta||null,is_active:true})});
   if(!r.ok){ alert('Add failed - check mm_promos table exists'); return; }
   document.getElementById('homePromoResult').innerText='✅ Home Promo added — now live on ALL Users Home';
   document.getElementById('homePromoTitle').value=''; document.getElementById('homePromoSubtitle').value=''; document.getElementById('homePromoCta').value='';
-  let fi=document.getElementById('homePromoImageFile'); if(fi) fi.value=''; let pi=document.getElementById('homePromoPreviewImg'); if(pi) pi.style.display='none'; homePromoImageData=null;
+  let fi=document.getElementById('homePromoImageFile'); if(fi) fi.value=''; let pi=document.getElementById('homePromoPreviewImg'); if(pi) pi.style.display='none'; homePromoImageData=null; homePromoOrigImg=null;
   loadHomePromos();
 }
 async function toggleHomePromo(id,cur){ await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({is_active:!cur})}); loadHomePromos(); }
