@@ -66,11 +66,10 @@
 </div>
 <script src="./script.js"></script>
 <script>
-// FIX 1+2: Boot guard - ALWAYS start on Login, never on Rate page. Nav hidden until login.
+// FIX 1+2 ONLY: Boot guard - ALWAYS start on Login, never on Rate. Nav hidden until login.
 (function(){
  var ALL=['p-login','p-user-home','p-user-shop','p-user-menu','p-user-cart','p-user-support','p-user-profile','p-user-edit','p-user-track','p-user-address','p-user-pay','p-user-new','p-user-vehicle','p-user-rate','p-rider-home','p-rider-request','p-rider-pickup','p-rider-deliver','p-rider-earnings','p-rider-profile','p-vendor-home','p-vendor-add','p-vendor-menu-page','p-vendor-reviews','p-vendor-history','p-vendor-orders','p-vendor-finance','p-vendor-profile'];
  function boot(){
- // Do NOT auto-restore a rating prompt. Clear stale rating flag from previous session.
  try{ localStorage.removeItem('mm_pending_rating'); localStorage.removeItem('mm_show_rate'); sessionStorage.removeItem('mm_pending_rating'); }catch(e){}
  var logged=false;
  try{ logged=!!(localStorage.getItem('mm_user')||localStorage.getItem('masmat_user')||localStorage.getItem('mm_rider')||localStorage.getItem('mm_vendor')||sessionStorage.getItem('mm_user')); }catch(e){}
@@ -79,7 +78,6 @@
  ALL.forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.add('hide'); });
  var lg=document.getElementById('p-login'); if(lg) lg.classList.remove('hide');
  }
- // Wrap show() so nav follows login state - visible on Home/inside app, hidden on Login + Rate
  var tries=0; var timer=setInterval(function(){
  if(typeof window.show==='function' || tries>20){ clearInterval(timer);
  var orig=window.show;
@@ -89,7 +87,6 @@
  setTimeout(function(){
  var nav2=document.getElementById('nav'); if(!nav2) return;
  var isLogged=false; try{ isLogged=!!(localStorage.getItem('mm_user')||localStorage.getItem('masmat_user')||localStorage.getItem('mm_rider')||localStorage.getItem('mm_vendor')||sessionStorage.getItem('mm_user')); }catch(e){}
- // Never show nav on Login or Rate page
  if(id==='p-login'||id==='p-user-rate'||!isLogged){ nav2.style.display='none'; }
  else{ nav2.style.display='flex'; }
  },50);
