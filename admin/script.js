@@ -5,6 +5,7 @@ const fmt=n=>'₦'+Number(n||0).toLocaleString('en-NG');
 let hist=[],accType='users',addType='rider',compFilter='open',currentDetail=null,currentDetailType='',currentComplaint=null;
 let allUsers=[],allRiders=[],allVendors=[],allOrders=[],allPromos=[],allComplaints=[],allWithdrawals=[];
 let allHomePromos=[], homePromoIdx=0, homePromoTimer=null, adminOrderFilter='all', allRatings=[], allReviews=[];
+let homePromoImageData=null, addPhotoData=null;
 let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap','p-home-promos','p-ratings'];
 let _adminMap=null;
 function adminLogin(){
@@ -27,12 +28,12 @@ async function forgotAdminPass(){
     else alert('Could not send reset link. Contact Super Admin.');
   }catch(e){ alert('Could not send reset. Contact Super Admin.'); }
 }
-function logout(){document.getElementById('nav').style.display='none';hist=[];ALL.forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById('p-login').classList.remove('hide');}
+function logout(){document.getElementById('nav').style.display='none';hist=[];ALL.forEach(x=>{let e=document.getElementById(x); if(e) e.classList.add('hide');});document.getElementById('p-login').classList.remove('hide');}
 function show(id){
-  let vis=ALL.find(x=>!document.getElementById(x).classList.contains('hide'));
-  if(vis&&vis!=='p-login'&&vis!=='p-dash') hist.push(vis);
-  ALL.forEach(x=>document.getElementById(x).classList.add('hide'));
-  document.getElementById(id).classList.remove('hide');
+  let vis=ALL.find(x=>{let e=document.getElementById(x); return e && !e.classList.contains('hide');});
+  if(vis&&vis!=='p-login'&&vis!=='p-dash'&&vis!==id) hist.push(vis);
+  ALL.forEach(x=>{let e=document.getElementById(x); if(e) e.classList.add('hide');});
+  let el=document.getElementById(id); if(!el) return; el.classList.remove('hide');
   window.scrollTo(0,0);
   let nav=document.getElementById('nav'); if(nav && id!=='p-login') nav.style.display='flex';
   if(id==='p-accounts') loadAccounts();
@@ -48,8 +49,8 @@ function show(id){
   if(id==='p-livemap') setTimeout(loadLiveMap,300);
 }
 function goBack(){
-  if(hist.length>0){let prev=hist.pop();ALL.forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById(prev).classList.remove('hide');}
-  else{ALL.forEach(x=>document.getElementById(x).classList.add('hide'));document.getElementById('p-dash').classList.remove('hide');}
+  if(hist.length>0){let prev=hist.pop();ALL.forEach(x=>{let e=document.getElementById(x); if(e) e.classList.add('hide');});document.getElementById(prev).classList.remove('hide');}
+  else{ALL.forEach(x=>{let e=document.getElementById(x); if(e) e.classList.add('hide');});document.getElementById('p-dash').classList.remove('hide');}
 }
 async function fetchTable(t){
   try{
@@ -57,8 +58,6 @@ async function fetchTable(t){
     if(r.ok){let d=await r.json();return Array.isArray(d)?d:[];}
     let r2=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?select=*',{headers});
     if(r2.ok){let d2=await r2.json();return Array.isArray(d2)?d2:[];}
-    let txt=await r.text().catch(()=> '');
-    console.log('fetchTable failed '+t, txt);
     return [];
   }catch(e){console.log('fetchTable error '+t, e);return [];}
 }
@@ -67,9 +66,10 @@ async function loadDashboard(){
   allVendors=await fetchTable('mm_vendors');
   allOrders=await fetchTable('mm_orders');
   allUsers=await fetchTable('mm_customers');
-  allComplaints=await fetchTable('complaints');
   allWithdrawals=await fetchTable('withdrawals');
   allRatings=await fetchTable('mm_ratings');
+  // Complaints from all possible tables
+  allComplaints=[]; for(let t of ['complaints','mm_complaints','mm_reports','mm_support']){ let d=await fetchTable(t); if(d.length) allComplaints=allComplaints.concat(d.map(c=>({...c,_table:t}))); }
   document.getElementById('statRiders').innerText=allRiders.length;
   document.getElementById('statVendors').innerText=allVendors.length;
   document.getElementById('statUsers').innerText=allUsers.length;
@@ -77,7 +77,7 @@ async function loadDashboard(){
   let rev=allOrders.reduce((a,o)=>a+(Number(o.total_amount||o.total)||0),0);
   document.getElementById('statRevenue').innerText=fmt(rev);
   document.getElementById('statWithdraw').innerText=allWithdrawals.filter(w=>w.status==='pending').length;
-  let openComp=allComplaints.filter(c=>c.status!=='resolved').length;
+  let openComp=allComplaints.filter(c=>c.status!=='resolved'&&c.status!=='closed').length;
   document.getElementById('statComplaints').innerText=openComp;
   let badge=document.getElementById('complaintBadge'); if(badge) badge.innerText=openComp+' New';
   let sr=document.getElementById('statRatings'); if(sr) sr.innerText=allRatings.length;
@@ -124,12 +124,14 @@ function renderAcc(q){
     if(q && !String(name).toLowerCase().includes(q.toLowerCase()) && !String(email).toLowerCase().includes(q.toLowerCase()) && !String(idVal).toLowerCase().includes(q.toLowerCase())) return;
     let color=status==='suspended'?'#e74c3c':!isActive?'#aaa':'green';
     let label=status==='suspended'?'⛔ Suspended':!isActive?'🚫 Disabled':'● Active';
-    h+='<div class="row" onclick="openDetail(\''+accType+'\','+i+')"><span><b>'+name+'</b><br><small>'+email+' • ID: '+idVal+'</small></span><span style="color:'+color+';font-weight:800">'+label+'</span></div>';
+    let thumb=item.photo_url||item.photo||item.avatar||item.profile_photo||item.image_url||'';
+    let thumbHtml=thumb?'<img src="'+thumb+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<span style="font-size:22px">👤</span>';
+    h+='<div class="row" onclick="openDetail(\''+accType+'\','+i+')" style="align-items:center;cursor:pointer">'+thumbHtml+'<span style="flex:1"><b>'+name+'</b><br><small>'+email+' • ID: '+idVal+'</small></span><span style="color:'+color+';font-weight:800">'+label+'</span></div>';
   });
   el.innerHTML=h||'No '+accType+' yet. Users who Register in Mobile App will appear here under USERS. (Loaded: '+list.length+' '+accType+')';
 }
 function doSearch(){renderAcc(document.getElementById('searchBox').value);}
-function openDetail(type,i){
+async function openDetail(type,i){
   let item=type==='users'?allUsers[i]:type==='riders'?allRiders[i]:allVendors[i];
   currentDetail=item; currentDetailType=type;
   let name=type==='vendors'?(item.store_name||item.business_name||item.owner_name||item.name):type==='riders'?(item.full_name||item.name):(item.full_name||item.name||item.email);
@@ -141,9 +143,34 @@ function openDetail(type,i){
   document.getElementById('detailStatus').innerText='Status: '+st+(item.is_active===false?' • Disabled':'');
   document.getElementById('detailStatus2').innerText=st+(item.is_active===false?' • Disabled':' • Enabled');
   document.getElementById('detailCanLogin').innerText=(st==='suspended'||item.is_active===false)?'NO - Blocked':'YES';
-  document.getElementById('detailHistory').innerHTML='<div class="row"><span>Created</span><b>'+(item.created_at||'-')+'</b></div><div class="row"><span>Status</span><b>'+st+'</b></div><div class="row"><span>Email</span><b>'+(item.email||'-')+'</b></div>';
+  let photo=item.photo_url||item.photo||item.avatar||item.profile_photo||item.image_url||'';
+  let imgEl=document.getElementById('detailPhoto'); let fbEl=document.getElementById('detailPhotoFallback');
+  if(photo && imgEl){ imgEl.src=photo; imgEl.style.display='block'; if(fbEl) fbEl.style.display='none'; }
+  else if(imgEl){ imgEl.style.display='none'; if(fbEl) fbEl.style.display='flex'; }
+  let promoCard=document.getElementById('issuePromoCard');
+  if(promoCard) promoCard.style.display=(type==='users')?'block':'none';
   document.getElementById('issuePromoCode').value=''; document.getElementById('issuePromoValue').value=''; document.getElementById('issuePromoResult').innerText='';
   show('p-detail');
+  let histEl=document.getElementById('detailHistory');
+  histEl.innerHTML='<div class="empty">Loading history...</div>';
+  try{
+    let orders=await fetchTable('mm_orders');
+    let items=await fetchTable('mm_order_items');
+    let byOrder={}; (items||[]).forEach(it=>{ if(!byOrder[it.order_id]) byOrder[it.order_id]=[]; byOrder[it.order_id].push(it.item_name+' x'+(it.quantity||1)); });
+    let myOrders=[];
+    if(type==='users'){
+      myOrders=orders.filter(o=> (item.email && (o.customer_email===item.email || o.email===item.email)) || (item.phone && o.customer_phone===item.phone) || (item.id && o.customer_id===item.id) || ((item.full_name||item.name) && o.customer_name===(item.full_name||item.name)));
+    } else if(type==='riders'){
+      myOrders=orders.filter(o=> o.rider_id===item.staff_id || o.rider_id===item.id || o.rider_name===(item.full_name||item.name) || o.rider_email===item.email);
+    } else {
+      myOrders=orders.filter(o=> o.vendor_id===item.vendor_id || o.vendor_id===item.id || o.vendor_name===(item.store_name||item.business_name||item.name) || o.vendor_email===item.email);
+    }
+    if(!myOrders.length){ histEl.innerHTML='<div class="row"><span>Created</span><b>'+(item.created_at||'-')+'</b></div><div class="row"><span>Status</span><b>'+st+'</b></div><div class="empty">No orders yet for this account</div>'; return; }
+    histEl.innerHTML=myOrders.slice(0,20).map(o=>{
+      let isDel=(o.order_status||o.status)==='delivered';
+      return '<div class="card '+(isDel?'delivered':'')+'" style="margin:8px 0"><div class="row"><span>Ref</span><b>#'+(o.order_number||o.id)+'</b></div><div class="row"><span>Items</span><b style="text-align:right;white-space:normal">'+((byOrder[o.id]||[]).join(', ')||o.items||'-')+'</b></div><div class="row"><span>Total</span><b>'+fmt(o.total_amount||o.total||0)+'</b></div><div class="row"><span>Status</span><b style="color:'+(isDel?'#00aa55':'#1a2f4a')+'">'+String(o.order_status||o.status||'').toUpperCase()+'</b></div></div>';
+    }).join('') + '<small>Total orders: '+myOrders.length+'</small>';
+  }catch(e){ histEl.innerHTML='<div class="empty">Could not load history</div>'; }
 }
 async function updateCurrent(patch){
   if(!currentDetail) return false;
@@ -202,13 +229,17 @@ async function issuePromoToUser(){
 function setAddType(t){addType=t;document.getElementById('add-rider-btn').classList.toggle('on',t==='rider');document.getElementById('add-vendor-btn').classList.toggle('on',t==='vendor');document.getElementById('addName').placeholder=t==='rider'?'👤 Rider Full Name':'🏪 Business Name';document.getElementById('addID').value=''; document.getElementById('addPass').value='';}
 function generateID(){let prefix=addType==='rider'?'R-':'V-';document.getElementById('addID').value=prefix+Math.floor(1000+Math.random()*9000);}
 function generatePass(){let chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';let pass='MasMat'; for(let i=0;i<4;i++) pass+=chars[Math.floor(Math.random()*chars.length)];document.getElementById('addPass').value=pass;}
+function previewAddPhoto(e){
+  let f=e.target.files[0]; if(!f) return;
+  let r=new FileReader(); r.onload=function(ev){ addPhotoData=ev.target.result; let im=document.getElementById('addPhotoPreview'); if(im){ im.src=addPhotoData; im.style.display='block'; } }; r.readAsDataURL(f);
+}
 async function addMember(){
-  let name=document.getElementById('addName').value.trim();let email=document.getElementById('addEmail').value.trim();let phone=document.getElementById('addPhone').value.trim();let photo=document.getElementById('addPhoto').value.trim();let vehicle=document.getElementById('addVehicle').value.trim();let newId=document.getElementById('addID').value.trim();let pass=document.getElementById('addPass').value;
+  let name=document.getElementById('addName').value.trim();let email=document.getElementById('addEmail').value.trim();let phone=document.getElementById('addPhone').value.trim();let photo=addPhotoData||'';let vehicle=document.getElementById('addVehicle').value.trim();let newId=document.getElementById('addID').value.trim();let pass=document.getElementById('addPass').value;
   if(!name) return alert('Enter Name');if(!phone) return alert('Enter Phone');if(!newId) return alert('Tap GENERATE ID first');if(!pass) return alert('Tap GENERATE PASSWORD first');
   let table=addType==='rider'?'mm_riders':'mm_vendors';
-  let body=addType==='rider'?{staff_id:newId,name:name,full_name:name,email:email,phone:phone,photo:photo,vehicle:vehicle||'Motorcycle',status:'active',is_active:true,password:pass}:{vendor_id:newId,business_name:name,store_name:name,owner_name:name,name:name,email:email,phone:phone,photo:photo,status:'active',is_active:true,is_open:true,password:pass};
+  let body=addType==='rider'?{staff_id:newId,name:name,full_name:name,email:email,phone:phone,photo:photo,photo_url:photo,vehicle:vehicle||'Motorcycle',status:'active',is_active:true,password:pass}:{vendor_id:newId,business_name:name,store_name:name,owner_name:name,name:name,email:email,phone:phone,photo:photo,photo_url:photo,status:'active',is_active:true,is_open:true,password:pass};
   let res=await fetch(SUPABASE_URL+'/rest/v1/'+table,{method:'POST',headers:{...headers,'Prefer':'return=representation'},body:JSON.stringify(body)});
-  if(res.ok){document.getElementById('addResult').innerText='✅ Created! '+name+' - ID: '+newId+' - Password: '+pass;alert('Created!\nID: '+newId+'\nPassword: '+pass+'\nGive BOTH to the member');await loadDashboard();await loadAccounts();}
+  if(res.ok){document.getElementById('addResult').innerText='✅ Created! '+name+' - ID: '+newId+' - Password: '+pass;alert('Created!\nID: '+newId+'\nPassword: '+pass+'\nGive BOTH to the member');addPhotoData=null; let pf=document.getElementById('addPhotoFile'); if(pf) pf.value=''; let pv=document.getElementById('addPhotoPreview'); if(pv) pv.style.display='none'; await loadDashboard();await loadAccounts();}
   else alert('Error: '+await res.text());
 }
 async function loadPromos(){allPromos=await fetchTable('promos');let el=document.getElementById('promoList'); if(!el) return;let h='';allPromos.forEach((p,i)=>{let disc=p.type==='percent'?p.value+'% OFF':fmt(p.value)+' OFF';h+='<div class="row"><span><b>'+p.code+'</b><br><small>'+(p.description||'')+' • Min '+fmt(p.min_order||0)+' • Exp '+ (p.expiry||'-')+'</small></span><span><b>'+disc+'</b><br><button class="badge" style="background:'+(p.is_active?'#27ae60':'#aaa')+'" onclick="togglePromo('+i+')">'+(p.is_active?'ON':'OFF')+'</button> <button class="badge" style="background:#e74c3c" onclick="deletePromo('+i+')">Delete</button></span></div>';});el.innerHTML=h||'<div class="empty">No promos yet. Create one above.</div>';}
@@ -219,7 +250,7 @@ function renderHomePromoPreview(){
   let el=document.getElementById('homePromoPreview'); if(!el) return;
   if(!allHomePromos.length){ el.innerHTML='<div class="empty">No home promos yet</div>'; return; }
   let p=allHomePromos[homePromoIdx % allHomePromos.length];
-  let img=(p.image_url && p.image_url.trim()) ? '<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">' : '<div style="padding:10px;color:#888;font-size:12px">— Blank (Admin removed image) —</div>';
+  let img=(p.image_url && String(p.image_url).trim()) ? '<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">' : '<div style="padding:10px;color:#888;font-size:12px">— Blank (Admin removed image) —</div>';
   el.innerHTML='<div class="card promoCard"><div class="promoText"><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'</small></div>'+img+'<div style="padding:12px"><button class="btn btnO">'+(p.cta||'Order Your Delivery Today')+'</button></div></div><small>Showing '+(homePromoIdx+1)+' of '+allHomePromos.length+' — slides every 5s</small>';
 }
 async function loadHomePromos(){
@@ -231,15 +262,20 @@ async function loadHomePromos(){
   if(!allHomePromos.length){ listEl.innerHTML='<div class="empty">No home promos yet</div>'; return; }
   listEl.innerHTML=allHomePromos.map(p=>'<div class="row"><span><b>'+(p.title||'')+'</b><br><small>'+(p.subtitle||'')+'<br>'+(p.image_url?'🖼️ Image set':'⬜ Blank - no image')+'</small></span><span><button class="badge" onclick="toggleHomePromo(\''+p.id+'\','+p.is_active+')">'+(p.is_active?'Deactivate':'Activate')+'</button> <button class="badge" style="background:#e74c3c" onclick="deleteHomePromo(\''+p.id+'\')">Delete</button></span></div>').join('');
 }
+function previewHomePromoFile(e){
+  let f=e.target.files[0]; if(!f) return;
+  let r=new FileReader(); r.onload=function(ev){ homePromoImageData=ev.target.result; let img=document.getElementById('homePromoPreviewImg'); if(img){ img.src=homePromoImageData; img.style.display='block'; } }; r.readAsDataURL(f);
+}
 async function addHomePromo(){
   let title=document.getElementById('homePromoTitle').value.trim()||'YOU SHOP. WE DELIVER.';
   let subtitle=document.getElementById('homePromoSubtitle').value.trim();
-  let image_url=document.getElementById('homePromoImage').value.trim()||null;
+  let image_url=homePromoImageData || null;
   let cta=document.getElementById('homePromoCta').value.trim()||'Order Your Delivery Today';
   let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title,subtitle,image_url,cta,is_active:true})});
   if(!r.ok){ alert('Add failed - check mm_promos table exists'); return; }
   document.getElementById('homePromoResult').innerText='✅ Home Promo added — now live on ALL Users Home';
-  document.getElementById('homePromoTitle').value=''; document.getElementById('homePromoSubtitle').value=''; document.getElementById('homePromoImage').value=''; document.getElementById('homePromoCta').value='';
+  document.getElementById('homePromoTitle').value=''; document.getElementById('homePromoSubtitle').value=''; document.getElementById('homePromoCta').value='';
+  let fi=document.getElementById('homePromoImageFile'); if(fi) fi.value=''; let pi=document.getElementById('homePromoPreviewImg'); if(pi) pi.style.display='none'; homePromoImageData=null;
   loadHomePromos();
 }
 async function toggleHomePromo(id,cur){ await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({is_active:!cur})}); loadHomePromos(); }
@@ -256,12 +292,18 @@ async function loadReviews(){
   if(!allReviews.length){ el.innerHTML='<div class="empty">No reviews yet</div>'; return; }
   el.innerHTML=allReviews.map(x=>'<div class="row"><span><b>'+(x.customer_name||'Customer')+'</b><br><small>'+(x.comment||'')+'</small></span><b>'+'⭐'.repeat(Math.max(1,Math.min(5,x.rating||5)))+'</b></div>').join('');
 }
-function setCompFilter(f){compFilter=f;['open','res','all'].forEach(x=>document.getElementById('comp-'+x+'-btn').classList.remove('on'));if(f==='open') document.getElementById('comp-open-btn').classList.add('on');if(f==='resolved') document.getElementById('comp-res-btn').classList.add('on');if(f==='all') document.getElementById('comp-all-btn').classList.add('on');renderComplaints();}
-async function loadComplaints(){allComplaints=await fetchTable('complaints');renderComplaints();}
-function renderComplaints(){let el=document.getElementById('complaintList'); if(!el) return;let list=compFilter==='all'?allComplaints:compFilter==='resolved'?allComplaints.filter(c=>c.status==='resolved'):allComplaints.filter(c=>c.status!=='resolved');let h='';list.forEach((c,i)=>{let idx=allComplaints.indexOf(c);h+='<div class="row" onclick="openComplaint('+idx+')"><span><b>#'+c.id+' - '+(c.customer_name||c.name||'User')+'</b><br><small>'+(c.message||c.subject||'').slice(0,60)+' • Order '+(c.order_id||'-')+' • '+(c.created_at||'')+'</small></span><span style="color:'+(c.status==='resolved'?'green':'#e74c3c')+'"><b>'+(c.status||'open').toUpperCase()+'</b><br>› View</span></div>';});el.innerHTML=h||'<div class="empty">No complaints. Users send from Mobile App > Support > Report Issue.</div>';}
-function openComplaint(idx){currentComplaint=allComplaints[idx];document.getElementById('compDetail').style.display='block';document.getElementById('compDetailBody').innerHTML='<div class="row"><span>From</span><b>'+(currentComplaint.customer_name||currentComplaint.name||'-')+'</b></div><div class="row"><span>Email</span><b>'+(currentComplaint.email||'-')+'</b></div><div class="row"><span>Order</span><b>#'+(currentComplaint.order_id||'-')+'</b></div><div class="row"><span>Message</span><b>'+(currentComplaint.message||currentComplaint.subject||'-')+'</b></div><div class="row"><span>Status</span><b>'+(currentComplaint.status||'open')+'</b></div><div class="row"><span>Admin Reply</span><b>'+(currentComplaint.admin_reply||'No reply yet')+'</b></div>';}
-async function replyComplaint(){if(!currentComplaint) return;let txt=document.getElementById('compReply').value.trim();if(!txt) return alert('Type reply');let r=await fetch(SUPABASE_URL+'/rest/v1/complaints?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({admin_reply:txt,status:'replied'})});if(r.ok){alert('Reply sent');loadComplaints();}}
-async function resolveComplaint(){if(!currentComplaint) return;let r=await fetch(SUPABASE_URL+'/rest/v1/complaints?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({status:'resolved'})});if(r.ok){alert('✅ Complaint Resolved');loadComplaints();}}
+function setCompFilter(f){compFilter=f;['open','res','all'].forEach(x=>{let e=document.getElementById('comp-'+x+'-btn'); if(e) e.classList.remove('on');});if(f==='open'){let e=document.getElementById('comp-open-btn'); if(e) e.classList.add('on');}if(f==='resolved'){let e=document.getElementById('comp-res-btn'); if(e) e.classList.add('on');}if(f==='all'){let e=document.getElementById('comp-all-btn'); if(e) e.classList.add('on');}renderComplaints();}
+async function loadComplaints(){
+  let all=[]; for(let t of ['complaints','mm_complaints','mm_reports','mm_support']){ let d=await fetchTable(t); if(d.length) all=all.concat(d.map(c=>({...c,_table:t}))); }
+  allComplaints=all; renderComplaints();
+  let open=all.filter(c=>c.status!=='resolved'&&c.status!=='closed').length;
+  let badge=document.getElementById('complaintBadge'); if(badge) badge.innerText=open+' New';
+  let sc=document.getElementById('statComplaints'); if(sc) sc.innerText=open;
+}
+function renderComplaints(){let el=document.getElementById('complaintList'); if(!el) return;let list=compFilter==='all'?allComplaints:compFilter==='resolved'?allComplaints.filter(c=>['resolved','closed'].includes(c.status)):allComplaints.filter(c=>!['resolved','closed'].includes(c.status));let h='';list.forEach((c,i)=>{let idx=allComplaints.indexOf(c);let msg=c.message||c.complaint||c.description||c.subject||'';let orderRef=c.order_number||c.order_id||c.order_ref||'-';h+='<div class="row" onclick="openComplaint('+idx+')"><span><b>#'+(c.id||idx+1)+' - '+(c.customer_name||c.name||c.user_name||'User')+'</b><br><small>'+String(msg).slice(0,60)+' • Order #'+orderRef+' • '+(c.created_at||'')+'</small></span><span style="color:'+((c.status==='resolved')?'green':'#e74c3c')+'"><b>'+(c.status||'open').toUpperCase()+'</b><br>› View</span></div>';});el.innerHTML=h||'<div class="empty">No complaints. Users send from Mobile App > Support > Report Issue.</div>';}
+function openComplaint(idx){currentComplaint=allComplaints[idx];document.getElementById('compDetail').style.display='block';let msg=currentComplaint.message||currentComplaint.complaint||currentComplaint.description||currentComplaint.subject||'-';document.getElementById('compDetailBody').innerHTML='<div class="row"><span>From</span><b>'+(currentComplaint.customer_name||currentComplaint.name||'-')+'</b></div><div class="row"><span>Email</span><b>'+(currentComplaint.email||'-')+'</b></div><div class="row"><span>Order</span><b>#'+(currentComplaint.order_number||currentComplaint.order_id||'-')+'</b></div><div class="row"><span>Message</span><b style="white-space:normal;text-align:right">'+msg+'</b></div><div class="row"><span>Status</span><b>'+(currentComplaint.status||'open')+'</b></div><div class="row"><span>Admin Reply</span><b>'+(currentComplaint.admin_reply||currentComplaint.reply||'No reply yet')+'</b></div>';}
+async function replyComplaint(){if(!currentComplaint) return;let txt=document.getElementById('compReply').value.trim();if(!txt) return alert('Type reply');let t=currentComplaint._table||'complaints';let r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({admin_reply:txt,status:'replied'})});if(r.ok){alert('Reply sent');loadComplaints();}}
+async function resolveComplaint(){if(!currentComplaint) return;let t=currentComplaint._table||'complaints';let r=await fetch(SUPABASE_URL+'/rest/v1/'+t+'?id=eq.'+currentComplaint.id,{method:'PATCH',headers,body:JSON.stringify({status:'resolved'})});if(r.ok){alert('✅ Complaint Resolved');loadComplaints();}}
 function filterAdminOrders(f){
   if(f) adminOrderFilter=f;
   ['all','pending','transit','delivered'].forEach(x=>{ let e=document.getElementById('otab-'+x); if(e) e.classList.toggle('on',x===adminOrderFilter); });
