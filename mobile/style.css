@@ -28,8 +28,10 @@
 #homeTrackBtn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 #promoBox{margin-top:8px}
 #promoToggle{width:auto!important;margin:0!important;accent-color:#f58220}
-#payBreakdown{font-size:14px}
-#payBreakdown .row{font-size:14px}
+#payBreakdown{font-size:14px;overflow:hidden}
+#payBreakdown .row{font-size:14px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;word-break:break-word;overflow-wrap:anywhere}
+#payBreakdown .row b{flex-shrink:0}
+#payBreakdown .addrRow b.addrVal{flex:1;text-align:right;white-space:normal!important;font-size:12px;line-height:1.4;word-break:break-word;overflow-wrap:anywhere;min-width:0}
 #promoMsg{display:block;margin-top:6px;font-size:12px}
 #addrMap{height:180px;border-radius:12px}
 #vItemPhotoPreview{width:110px;height:110px;border-radius:14px;object-fit:cover}
@@ -52,8 +54,9 @@
 #paySummary .row{font-size:14px;gap:10px;align-items:flex-start}
 #paySummary .row span{flex:1;min-width:0;word-break:break-word}
 #paySummary .row b{text-align:right;white-space:nowrap;flex-shrink:0}
-#payBreakdown .row{word-break:break-word}
-#payBreakdown .row b{flex-shrink:0}
 #homePromos .card{margin-top:10px}
-#homePromos img{width:100%;height:150px;object-fit:cover;display:block}
+#homePromos .promoCard{padding:0!important;overflow:hidden;border-radius:22px}
+#homePromos .promoText{padding:16px 16px 8px}
+#homePromos .promoCard img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
+#homePromos img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #rateRiderStars,#rateVendorStars{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;background:#f8fbfc;font-size:14px;margin-bottom:12px}
