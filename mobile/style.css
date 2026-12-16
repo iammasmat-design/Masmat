@@ -32,3 +32,12 @@
 #payBreakdown .row{font-size:14px}
 #promoMsg{display:block;margin-top:6px;font-size:12px}
 #addrMap{height:180px;border-radius:12px}
+#vItemPhotoPreview{width:110px;height:110px;border-radius:14px;object-fit:cover}
+#vItemPhotoIcon{width:110px;height:110px;border-radius:14px;background:#e8f5ff;font-size:45px;display:flex;align-items:center;justify-content:center;margin:0 auto}
+#vendorMenuList .item{align-items:center}
+#vendorMenuList .item img{width:50px;height:50px;border-radius:10px;object-fit:cover}
+#vendorMenuList .badge{display:block;width:100%;text-align:center}
+#p-vendor-home .grid{flex-wrap:wrap}
+#p-vendor-home .grid button{min-width:45%}
+#vendorReviewsList .row{align-items:flex-start}
+#vendorHistoryList .row{cursor:pointer}
