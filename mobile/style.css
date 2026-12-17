@@ -1,5 +1,5 @@
 *{box-sizing:border-box;font-family:Arial}body{margin:0;background:#c5dce8;display:flex;justify-content:center}
-.phone{width:390px;max-width:100%;background:linear-gradient(180deg,#d6eaf8 0%,#e8dcc3 100%);min-height:100vh;padding:16px 16px 120px}
+.phone{width:390px;max-width:100%;background:linear-gradient(180deg,#d6eaf8 0%,#e8dcc3 100%);min-height:100vh;padding:16px 16px 90px}
 .tabs{display:flex;background:#fff;border-radius:25px;padding:4px;gap:4px;box-shadow:0 2px 8px rgba(0,0,0,.05)}.tabs button{flex:1;border:0;padding:11px;border-radius:20px;font-weight:800;cursor:pointer;background:transparent;color:#2aa0d0}.tabs button.on{background:#1a2f4a;color:#fff}
 .card{background:#fff;border-radius:22px;padding:20px;margin-top:14px;box-shadow:0 4px 16px rgba(0,0,0,.06)}input{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;margin-bottom:12px;background:#f8fbfc;font-size:14px}
 .btn{width:100%;background:#1a2f4a;color:#fff;border:0;padding:14px;border-radius:25px;font-weight:900;cursor:pointer}.btnO{background:#f58220}
@@ -7,7 +7,7 @@
 .hide{display:none}.title{font-weight:900;color:#1a2f4a;margin:10px 0;text-align:center}
 .grid{display:flex;gap:10px}.grid button{flex:1;border:0;padding:16px;border-radius:16px;color:#fff;font-weight:800;cursor:pointer}
 .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee;font-size:14px;cursor:pointer}
-.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;max-width:100%;display:flex;justify-content:space-around;background:#1a2f4a;padding:12px 0 calc(14px + env(safe-area-inset-bottom));font-size:12px;color:#fff;text-align:center;box-shadow:0 -4px 16px rgba(0,0,0,0.25);z-index:9999}.bottom b{color:#fff}.bottom div{cursor:pointer;flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;line-height:1.2}.bottom div b{font-size:11px;margin-top:2px}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:390px;max-width:100%;display:flex;justify-content:space-around;background:#fff;padding:12px 0 14px;font-size:11px;color:#888;text-align:center;box-shadow:0 -4px 16px rgba(0,0,0,0.12);z-index:999}.bottom b{color:#1a2f4a}.bottom div{cursor:pointer}
 .badge{background:#1a2f4a;color:#fff;padding:8px 12px;border-radius:20px;font-size:12px;border:0;cursor:pointer}
 .back{background:#fff;border:0;padding:8px 14px;border-radius:20px;font-weight:800;cursor:pointer;margin-bottom:4px}
 .topbar{display:flex;justify-content:space-between;align-items:center}
@@ -60,12 +60,3 @@
 #homePromos .promoCard img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #homePromos img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #rateRiderStars,#rateVendorStars{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;background:#f8fbfc;font-size:14px;margin-bottom:12px}
-#deliveryMap{height:300px!important;border-radius:12px;border:1px solid #e8eef2}
-#realMap,#riderPickupMap,#riderDeliverMap,#vendorLiveMap{height:220px!important;border-radius:12px;border:1px solid #e8eef2}
-#delMapStatus{text-align:center;font-size:13px;color:#777;padding:6px 0}
-#searchRiderBtn{background:#1a2f4a}
-#delRiderCard{background:#f7f7f7;border:1px solid #eee}
-#delRiderPhoto{width:55px;height:55px;border-radius:50%;object-fit:cover}
-#callRiderBtn{background:#009900!important;color:#fff!important;padding:10px 14px!important;min-height:44px}
-#delRiderCard .badge{background:#009900!important;color:#fff!important;padding:10px 14px!important;min-height:44px}
-#riderCardBox .badge{background:#009900!important;color:#fff!important}
