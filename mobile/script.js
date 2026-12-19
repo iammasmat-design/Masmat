@@ -1,5 +1,5 @@
-const SUPABASE_URL='https://honkbyeqzbevrkpznhku.supabase.co';
-const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhvbmtieWVxemJldnJrcHpuaGt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc1MDgzOTEsImV4cCI6MjA3MzA4NDM5MX0.T9k5kF3I0X4NkJh2FZz8yK7aD4vQ7m6X8yZqW1aB2c';
+const SUPABASE_URL="https://honkbyeqzbevrkpznhku.supabase.co";
+const SUPABASE_KEY="sb_publishable_uss1PjtWjW47yhwwsGSiew_ERbeZ5KX";
 const headers={'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
 const PAYSTACK_PUBLIC_KEY='pk_test_83e4f9bbfdbafcfc0a34a9ff6b0e37c7a54dc9b6';
 const ADMIN_EMAIL='masmatlogistics@gmail.com';
