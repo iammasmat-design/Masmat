@@ -60,3 +60,13 @@
 #homePromos .promoCard img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #homePromos img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #rateRiderStars,#rateVendorStars{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;background:#f8fbfc;font-size:14px;margin-bottom:12px}
+
+/* ===== FIX 1+2+3 ONLY - no layout / colour changes ===== */
+/* FIX 1: Track Order card must be hidden by default. JS only sets inline display:block when the active order belongs to the logged-in user. Inline style beats this rule, so JS still controls it. */
+#homeTrackCard{display:none}
+/* FIX 2: All call buttons hidden by default. JS updateCallButtons() sets inline display:block only at the correct stage (vendor accepted / rider accepted / picked up). Inline style beats this rule. */
+#callVendorBtn,#callRiderBtn,#callRiderBtn2,#vendorCallRiderBtn,#vendorCallUserBtn,#riderCallVendorBtn,#riderCallUserBtn,#riderCallVendorBtn2,#riderCallUserBtn2{display:none}
+/* FIX 2: Call buttons must look tappable and never be covered by other cards */
+#callVendorBtn,#callRiderBtn,#callRiderBtn2,#vendorCallRiderBtn,#vendorCallUserBtn,#riderCallVendorBtn,#riderCallUserBtn,#riderCallVendorBtn2,#riderCallUserBtn2{position:relative;z-index:2}
+/* FIX 3: Rate page must never show while it still has .hide - do not let any other rule override .hide for this page */
+#p-user-rate.hide{display:none}
