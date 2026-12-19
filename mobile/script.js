@@ -136,12 +136,13 @@ async function doRegister(){
   if(pass.length<6)return alert('Password must be at least 6 chars');
   try{
     let res=await fetch(SUPABASE_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
-    let data=await res.json();if(data.error)throw new Error(data.error.message||'Signup failed');
+    let data=await res.json();
+    if(!res.ok||!data.user){alert((data&&data.msg)||(data&&data.message)||'Registration failed - email may already exist. Try Login.');return;}
     let uid=data.user?data.user.id:null;
-    if(uid){await fetch(SUPABASE_URL+'/rest/v1/mm_customers',{method:'POST',headers,body:JSON.stringify({auth_user_id:uid,name,email,phone,address:''})});}
+    if(uid){try{await fetch(SUPABASE_URL+'/rest/v1/mm_customers',{method:'POST',headers,body:JSON.stringify({auth_user_id:uid,name,email,phone,address:''})});}catch(e){}}
     alert('Registration successful. Please login.');
     setMode('log');document.getElementById('logEmail').value=email;
-  }catch(e){alert(e.message||'Registration failed');}
+  }catch(e){alert('Registration failed - check internet');}
 }
 async function forgotPass(){
   let email=document.getElementById('logEmail').value.trim()||prompt('Enter your email for password reset');
@@ -198,14 +199,19 @@ async function login(){
   if(!email||!pass)return alert('Enter email and password');
   try{
     let res=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
-    let data=await res.json();if(data.error)throw new Error('Invalid email or password');
+    let data=await res.json();
+    // LOGIN FIX: Supabase returns {msg,code} NOT {error}. Never read data.user.id when login failed.
+    if(!res.ok||!data||!data.user||!data.user.id){
+      let msg=(data&&data.msg)||(data&&data.message)||(data&&data.error_description)||(data&&data.error)||'Invalid email or password';
+      alert(msg);
+      return;
+    }
     currentUser={auth_id:data.user.id,email:data.user.email,name:data.user.email.split('@')[0]};
     try{
       let chk=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?auth_user_id=eq.'+currentUser.auth_id+'&select=id,phone,email,name,address,photo_url',{headers});
       let arr=await chk.json();
       if(arr&&arr[0]){currentUser.customer_id=arr[0].id;currentUser.phone=arr[0].phone||'';currentUser.name=arr[0].name||currentUser.name;currentUser.address=arr[0].address||'';currentUser.photo_url=arr[0].photo_url||'';orderContacts.user=currentUser.phone;}
     }catch(e){}
-    // FIX 1: drop any restored order that is NOT this user's
     if(activeOrder&&!isMyOrder(activeOrder)){activeOrder=null;orderStatus=null;try{localStorage.removeItem('masmat_active_order');}catch(e){}}
     role='user';
     document.getElementById('homeName').innerText=currentUser.name||'';
@@ -215,7 +221,7 @@ async function login(){
     document.getElementById('profileAddr').innerText=currentUser.address||'';
     document.getElementById('nav').style.display='flex';
     show('p-user-home');loadRealData();syncUserStatus();
-  }catch(e){alert(e.message||'Login failed');}
+  }catch(e){alert('Login failed - check internet');}
 }
 function loadPromos(){fetch(SUPABASE_URL+'/rest/v1/mm_promotions?select=*&order=created_at.desc',{headers}).then(r=>r.json()).then(d=>{let el=document.getElementById('homePromos');if(!el)return;if(!d||!d.length){el.innerHTML='No promotions yet';return;}el.innerHTML=d.map(p=>'<div class="card" style="margin:8px 0"><b>'+(p.title||'Promo')+'</b><br><small>'+(p.description||'')+'</small></div>').join('');}).catch(()=>{});}
 async function loadRealData(){
@@ -226,7 +232,6 @@ async function loadRealData(){
       fetch(SUPABASE_URL+'/rest/v1/mm_riders?select=*',{headers}).then(x=>x.json())
     ]);
     allVendors=Array.isArray(v)?v:[];allOrders=Array.isArray(o)?o:[];allRiders=Array.isArray(r)?r:[];
-    // FIX 1: never let a vendor/rider list overwrite the user's activeOrder with someone else's order
     if(role==='user'&&currentUser){
       let mine=allOrders.filter(x=>isMyOrder(x));
       let act=mine.find(x=>isActiveStatus(x.status));
@@ -351,7 +356,6 @@ async function setOrderStatus(newStatus,extra){
   }catch(e){}
 }
 function syncUserStatus(){
-  // FIX 1: Track card ONLY if this order belongs to logged-in user AND is active
   let hasActive=!!activeOrder&&isActiveStatus(orderStatus)&&(role!=='user'||isMyOrder(activeOrder)||!currentUser);
   let has=hasActive;
   let card=document.getElementById('homeTrackCard');
@@ -390,7 +394,6 @@ async function pollOrder(){
   try{
     let r=await fetch(SUPABASE_URL+'/rest/v1/mm_orders?uuid=eq.'+activeOrder.uuid+'&select=*',{headers});
     let d=await r.json();if(!d||!d[0])return;
-    // FIX 1: ignore poll result if it is not my order
     if(currentUser&&!isMyOrder(d[0]))return;
     let newStatus=d[0].status;
     activeOrder=d[0];
@@ -479,7 +482,6 @@ function renderVendorCurrent(){
   if(!cur){if(box)box.innerHTML='No active order';document.getElementById('vendorOrderStatus').innerText='No order';return;}
   if(box)box.innerHTML='<b>'+(cur.order_number||'')+'</b><br><small>'+(cur.customer||'')+' • ₦'+Number(cur.total||0).toLocaleString()+'</small><br><small>'+(cur.delivery_address||'')+'</small>';
   document.getElementById('vendorOrderStatus').innerText=cur.status;
-  // FIX 1: only set activeOrder if this order belongs to THIS vendor
   if(String(cur.vendor_uuid)===String(currentVendor.id)){activeOrder=cur;orderStatus=cur.status;saveActive();loadOrderContacts(cur);}
   document.getElementById('vendorAcceptBtn').style.display=cur.status==='pending'?'block':'none';
   document.getElementById('vendorRejectBtn').style.display=cur.status==='pending'?'block':'none';
@@ -521,7 +523,6 @@ function filterVendorOrders(f){
 }
 function selectVendorOrder(uuid){
   let o=allOrders.find(x=>String(x.uuid)===String(uuid));if(!o)return;
-  // FIX 1: vendor must not hijack another vendor's order
   if(currentVendor&&String(o.vendor_uuid)!==String(currentVendor.id))return;
   activeOrder=o;orderStatus=o.status;saveActive();loadOrderContacts(o);renderVendorCurrent();
 }
