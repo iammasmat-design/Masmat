@@ -108,47 +108,8 @@ function payWithPaystack(){var t=document.getElementById('payBtnTotal')?document
 window.payNow=function(){if(cart.length===0){alert('Cart is empty - add items first');return;}var pm=document.getElementById('payMsg')?document.getElementById('payMsg').innerText:'Card';if(pm.toLowerCase().indexOf('cash')!==-1){if(_origPayNow)_origPayNow();}else{payWithPaystack();}};
 </script>
 
-<!-- ===== ADDED ONLY: CALL LOGIC - NOTHING ELSE TOUCHED ===== -->
 <script>
-function getOrderPhone(role){
- var o = (typeof activeOrder!=='undefined' && activeOrder) ? activeOrder: {};
- var cands = [];
- if(role==='user') cands=[o.customer_phone,o.user_phone,o.customerPhone,o.userPhone,o.phone,o.customer_phone_number];
- if(role==='vendor') cands=[o.vendor_phone,o.vendorPhone,o.vendor_phone_number,o.store_phone];
- if(role==='rider') cands=[o.rider_phone,o.riderPhone,o.rider_phone_number,o.driver_phone];
- for(var i=0;i<cands.length;i++){ if(cands[i]) return String(cands[i]).replace(/[^0-9+]/g,''); }
- // Fallback: check current order object in localStorage if your script.js saves it there
- try{ var saved = JSON.parse(localStorage.getItem('activeOrder')||'null'); if(saved){ return getOrderPhoneFromObj(saved,role); } }catch(e){}
- return '';
-}
-function getOrderPhoneFromObj(o,role){
- var cands = role==='user'?[o.customer_phone,o.user_phone,o.phone]:role==='vendor'?[o.vendor_phone,o.vendorPhone]:[o.rider_phone,o.riderPhone];
- for(var i=0;i<cands.length;i++){ if(cands[i]) return String(cands[i]).replace(/[^0-9+]/g,''); } return '';
-}
-function callPerson(role){
- var phone = getOrderPhone(role);
- if(!phone){ alert('Phone number not available yet'); return; }
- window.location.href = 'tel:' + phone;
-}
-function showEl(id,show){ var el=document.getElementById(id); if(el) el.style.display = show ? '': 'none'; }
-function updateCallButtons(){
- var o = (typeof activeOrder!=='undefined' && activeOrder) ? activeOrder: null;
- var st = o ? String(o.status||o.order_status||'').toLowerCase().replace(/[\s_]+/g,''): '';
- // Normalize common statuses from your app
- // pending, accepted, preparing, ready, riderassigned, pickedup, delivering, delivered, cancelled
- var hasOrder = !!o && ['delivered','cancelled','rejected','canceled'].indexOf(st)===-1;
- var vendorAccepted = ['accepted','preparing','prepared','ready','riderassigned','rideraccepted','pickedup','pickup','delivering','ontheway','intransit','transit'].indexOf(st)!==-1;
- var riderAccepted = ['riderassigned','rideraccepted','ready','pickedup','pickup','delivering','ontheway','intransit','transit','prepared'].indexOf(st)!==-1 && !!(o && (o.rider_id||o.rider_phone||o.riderPhone));
- var pickedUp = ['pickedup','pickup','delivering','ontheway','intransit','transit'].indexOf(st)!==-1;
- if(!hasOrder){ ['userCallButtons','vendorCallButtons','riderPickupCallButtons','riderDeliverCallButtons'].forEach(function(id){showEl(id,false)}); return; }
- // USER: Call Vendor when vendor accepted, Call Rider when picked up
- showEl('userCallButtons', vendorAccepted||pickedUp); showEl('userCallVendorBtn', vendorAccepted); showEl('userCallRiderBtn', pickedUp); showEl('callRiderBtn', pickedUp);
- // VENDOR: Call User when accepted, Call Rider when rider accepted
- showEl('vendorCallButtons', vendorAccepted||riderAccepted); showEl('vendorCallUserBtn', vendorAccepted); showEl('vendorCallRiderBtn', riderAccepted);
- // RIDER: Call Vendor when rider accepted, Call User when picked up
- showEl('riderPickupCallButtons', riderAccepted||pickedUp); showEl('riderCallVendorBtn', riderAccepted); showEl('riderCallUserBtnPickup', pickedUp);
- showEl('riderDeliverCallButtons', riderAccepted||pickedUp); showEl('riderCallVendorBtn2', riderAccepted); showEl('riderCallUserBtn', pickedUp);
-}
+// Call logic is in script.js - this just refreshes buttons every 3s
 setInterval(function(){ if(window.updateCallButtons) window.updateCallButtons(); }, 3000);
 </script>
 </body></html>
