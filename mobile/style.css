@@ -59,10 +59,4 @@
 #homePromos .promoText{padding:16px 16px 8px}
 #homePromos .promoCard img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
 #homePromos img{width:100%;height:190px;object-fit:cover;display:block;aspect-ratio:16/8}
-#rateRiderStars,#rateVendorStars{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;background:#f8fbfc;font-size:14px;margin-bottom:12px}
-/* ===== ADDED ONLY: CALL BUTTONS - DO NOT TOUCH ANYTHING ABOVE ===== */
-.callBtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.callBtn{background:#009900;color:#fff;border:0;padding:10px 14px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer;flex:1;text-align:center}
-.callBtn.vendorBtn{background:#1a2f4a}
-.callBtn.riderBtn{background:#f58220}
-.callBtn.userBtn{background:#2aa0d0}
+#rateRiderStars,#rateVendorStars{width:100%;padding:13px 16px;border:1px solid #e8eef2;border-radius:25px;background:#f8fbfc;font-size:14px;margin-bottom:
