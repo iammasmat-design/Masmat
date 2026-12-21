@@ -83,4 +83,26 @@ var _origPayNow=window.payNow;
 function payWithPaystack(){var t=document.getElementById('payBtnTotal')?document.getElementById('payBtnTotal').innerText:'0';var amt=parseInt(t.replace(/[^0-9]/g,''))||0;if(amt<=0||cart.length===0){alert('Cart is empty');return;}var em=(document.getElementById('logEmail')&&document.getElementById('logEmail').value)?document.getElementById('logEmail').value:'customer@masmat.com';var h=PaystackPop.setup({key:(typeof PAYSTACK_PUBLIC_KEY!=='undefined'?PAYSTACK_PUBLIC_KEY:'YOUR_PK_TEST_KEY'),email:em,amount:amt*100,currency:'NGN',onClose:function(){alert('Payment closed');},callback:function(res){alert('Payment success! Ref: '+res.reference);if(_origPayNow)_origPayNow();}});h.openIframe();}
 window.payNow=function(){if(cart.length===0){alert('Cart is empty - add items first');return;}var pm=document.getElementById('payMsg')?document.getElementById('payMsg').innerText:'Card';if(pm.toLowerCase().indexOf('cash')!==-1){if(_origPayNow)_origPayNow();}else{payWithPaystack();}};
 </script>
+  <script>
+// CALL ONLY - no colour / layout change
+function _callNum(n){ if(!n){ alert('Phone number not available yet'); return; } window.location.href='tel:'+String(n).replace(/[^0-9+]/g,''); }
+function callRiderReal(){
+  var n = (window.activeOrder && (window.activeOrder.rider_phone || window.activeOrder.riderPhone)) || (window.currentRider && window.currentRider.phone) || '';
+  if(!n){ var b=document.getElementById('trackRiderName'); alert('Rider not assigned yet' + (b? ' - ' + b.innerText : '')); return; }
+  _callNum(n);
+}
+function callVendorReal(){
+  var n = (window.activeOrder && (window.activeOrder.vendor_phone || window.activeOrder.vendorPhone)) || (window.currentVendor && window.currentVendor.phone) || '';
+  _callNum(n);
+}
+function callCustomerReal(){
+  var n = (window.activeOrder && (window.activeOrder.customer_phone || window.activeOrder.customerPhone || window.activeOrder.phone)) || '';
+  _callNum(n);
+}
+// Fix the existing Call Rider button - don't change its colour/class
+setTimeout(function(){
+  var b=document.getElementById('callRiderBtn');
+  if(b){ b.onclick=callRiderReal; }
+},1000);
+</script>
 </body></html>
