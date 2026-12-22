@@ -123,120 +123,91 @@ function showOrderDetail(idx){let o=vendorOrders[idx];document.getElementById('f
 function filterVendorOrders(f){['all','pending','transit','delivered'].forEach(x=>{let e=document.getElementById('vtab-'+x);if(e)e.classList.toggle('on',x===f);});let l=document.getElementById('vendorOrdersList');if(!l)return;let mine=currentVendor?vendorOrders.filter(o=>o.vendor_uuid===currentVendor.id):vendorOrders;let fl=f==='all'?mine:mine.filter(o=>(f==='pending'&&['pending','preparing','prepared'].includes(o.status))||(f==='transit'&&['pickedUp','delivering','lookingForRider','riderAssigned'].includes(o.status))||(f==='delivered'&&o.status==='delivered'));if(!fl.length){l.innerHTML='<div class="empty">No Orders Recorded Yet<br><small>Ensure store is OPEN and menu listed.</small></div>';return;}l.innerHTML=fl.map(o=>{let isDel=o.status==='delivered';return '<div class="row" style="'+(isDel?'background:#e8fbe8;border-left:4px solid #00aa55;':'')+'" onclick="selectVendorOrder(\''+o.uuid+'\')"><span><b>#'+o.id+' - '+o.customer+'</b><br><small>'+o.items+' • '+o.status.toUpperCase()+'</small></span><b style="color:'+(isDel?'#00aa55':'#1a2f4a')+'">'+fmt(o.total)+' '+(isDel?'✅':'')+'</b></div>';}).join('');}
 function previewVendorPhoto(e){let f=e.target.files[0];if(!f)return;compressImageFile(f,function(data){vendorPhotoData=data;let img=document.getElementById('vendorProfileImg');if(img){img.src=data;img.style.display='block';}let ic=document.getElementById('vendorProfileIcon');if(ic)ic.style.display='none';});}
 async function saveVendorProfile(){let email=document.getElementById('vEmail').value||'',phone=document.getElementById('vPhone').value||'',addr=document.getElementById('vAddr').value||'';if(currentVendor){try{await fetch(SUPABASE_URL+"/rest/v1/mm_vendors?id=eq."+currentVendor.id,{method:'PATCH',headers,body:JSON.stringify({email:email,phone:phone,address:addr,profile_picture:vendorPhotoData||currentVendor.profile_picture||''})});}catch(e){}}let e1=document.getElementById('vendorProfileEmail');if(e1)e1.innerText=email||'—';let e2=document.getElementById('vendorProfilePhone');if(e2)e2.innerText=phone||'—';let e3=document.getElementById('vendorProfileAddr');if(e3)e3.innerText=addr||'—';alert('Vendor Profile Saved to Supabase!');show('p-vendor-home');}
-/* ===== ADDED ONLY: CALL BUTTONS - DO NOT TOUCH ANYTHING ABOVE ===== */
+/* ===== CALL BUTTONS - FIXED ===== */
 let callPhones = { user:'', vendor:'', rider:'' };
 
+function cleanPhone(p){
+  if(!p) return '';
+  p = String(p).replace(/[^0-9+]/g,'');
+  if(p.startsWith('0')) p = '+234' + p.slice(1);
+  return p;
+}
+function dial(phone){
+  phone = cleanPhone(phone);
+  if(!phone){ alert('Phone number not available for this order yet'); return; }
+  window.location.href = 'tel:' + phone;
+}
+function callCustomerReal(){ dial(callPhones.user); }
+function callVendorReal(){ dial(callPhones.vendor); }
+function callRiderReal(){ dial(callPhones.rider); }
+
 async function fetchCallPhones(){
+  callPhones = { user:'', vendor:'', rider:'' };
+  if(!activeOrder || !activeOrder.uuid) return;
   try{
-    if(!activeOrder || !activeOrder.uuid) return;
-    // 1. Get the order row to know customer_id, vendor_id, rider_id
-    let r = await fetch(SUPABASE_URL + '/rest/v1/mm_orders?id=eq.' + activeOrder.uuid + '&select=customer_id,vendor_id,rider_id', {headers});
+    // 1. Phones stored on the order row itself - fastest
+    let r = await fetch(SUPABASE_URL + '/rest/v1/mm_orders?id=eq.' + activeOrder.uuid + '&select=customer_id,vendor_id,rider_id,customer_phone,vendor_phone,rider_phone', {headers});
     let d = await r.json();
     let o = (d && d[0]) ? d[0] : {};
-    let custId = o.customer_id || activeOrder.customer_id;
-    let vendId = o.vendor_id || activeOrder.vendor_uuid || activeOrder.vendor_id;
-    let riderId = o.rider_id || activeOrder.rider_id;
+    if(o.customer_phone) callPhones.user = o.customer_phone;
+    if(o.vendor_phone) callPhones.vendor = o.vendor_phone;
+    if(o.rider_phone) callPhones.rider = o.rider_phone;
 
-    // 2. Customer phone = registration phone in mm_customers
-    if(custId && !callPhones.user){
-      try{
-        let rc = await fetch(SUPABASE_URL + '/rest/v1/mm_customers?id=eq.' + custId + '&select=phone', {headers});
-        let jc = await rc.json();
-        if(jc && jc[0] && jc[0].phone) callPhones.user = jc[0].phone;
-      }catch(e){}
+    // 2. Fallback: fetch from profile tables if order row was empty
+    if(!callPhones.user && o.customer_id){
+      let rc = await fetch(SUPABASE_URL + '/rest/v1/mm_customers?id=eq.' + o.customer_id + '&select=phone', {headers});
+      let jc = await rc.json(); if(jc && jc[0] && jc[0].phone) callPhones.user = jc[0].phone;
     }
-    // Fallback: if logged in user is the customer, use profile phone shown on screen
-    if(!callPhones.user){
-      let pe = document.getElementById('profilePhone');
-      if(pe && pe.innerText && pe.innerText !== '—') callPhones.user = pe.innerText;
+    if(!callPhones.vendor && o.vendor_id){
+      let rv = await fetch(SUPABASE_URL + '/rest/v1/mm_vendors?id=eq.' + o.vendor_id + '&select=phone', {headers});
+      let jv = await rv.json(); if(jv && jv[0] && jv[0].phone) callPhones.vendor = jv[0].phone;
     }
-
-    // 3. Vendor phone = registration phone in mm_vendors
-    if(vendId && !callPhones.vendor){
-      try{
-        let rv = await fetch(SUPABASE_URL + '/rest/v1/mm_vendors?id=eq.' + vendId + '&select=phone', {headers});
-        let jv = await rv.json();
-        if(jv && jv[0] && jv[0].phone) callPhones.vendor = jv[0].phone;
-      }catch(e){}
+    if(!callPhones.rider && o.rider_id){
+      let rr = await fetch(SUPABASE_URL + '/rest/v1/mm_riders?id=eq.' + o.rider_id + '&select=phone', {headers});
+      let jr = await rr.json(); if(jr && jr[0] && jr[0].phone) callPhones.rider = jr[0].phone;
     }
-    if(!callPhones.vendor && currentVendor && currentVendor.phone) callPhones.vendor = currentVendor.phone;
-
-    // 4. Rider phone = registration phone in mm_riders
-    if(riderId && !callPhones.rider){
-      try{
-        let rr = await fetch(SUPABASE_URL + '/rest/v1/mm_riders?id=eq.' + riderId + '&select=phone', {headers});
-        let jr = await rr.json();
-        if(jr && jr[0] && jr[0].phone) callPhones.rider = jr[0].phone;
-      }catch(e){}
-    }
-    if(!callPhones.rider && trackedRider && trackedRider.phone) callPhones.rider = trackedRider.phone;
-    if(!callPhones.rider && currentRider && currentRider.phone) callPhones.rider = currentRider.phone;
-
-  }catch(e){}
-}
-
-function callPerson(role){
-  let phone = '';
-  if(role === 'user') phone = callPhones.user;
-  if(role === 'vendor') phone = callPhones.vendor;
-  if(role === 'rider') phone = callPhones.rider;
-  if(!phone){ alert('Phone number not available yet - please wait a few seconds'); fetchCallPhones().then(updateCallButtons); return; }
-  window.location.href = 'tel:' + String(phone).replace(/[^0-9+]/g,'');
+  }catch(e){ console.log('fetchCallPhones', e); }
+  updateCallButtons();
 }
 
 function showEl(id, show){
+  let el = document.getElementById(id);
+  if(el) el.style.display = show ? 'flex' : 'none';
+}
+function showBtn(id, show){
   let el = document.getElementById(id);
   if(el) el.style.display = show ? '' : 'none';
 }
 
 function updateCallButtons(){
-  // Uses your real UI status: orderStatus
-  let st = orderStatus || (activeOrder && activeOrder.status) || '';
-  let terminal = ['delivered','cancelled','vendor_rejected'].indexOf(st) !== -1;
-  if(!activeOrder || terminal){
-    ['userCallButtons','vendorCallButtons','riderPickupCallButtons','riderDeliverCallButtons'].forEach(function(id){ showEl(id,false); });
-    return;
-  }
-  // Vendor Accepted = preparing onwards
-  let vendorAccepted = ['preparing','prepared','lookingForRider','riderAssigned','pickedUp','delivering'].indexOf(st) !== -1;
-  // Rider Accepted = riderAssigned onwards
-  let riderAccepted = ['riderAssigned','pickedUp','delivering'].indexOf(st) !== -1;
-  // Picked Up = pickedUp / delivering
-  let pickedUp = ['pickedUp','delivering'].indexOf(st) !== -1;
+  let s = (orderStatus || (activeOrder && activeOrder.status) || '').toString();
+  // Normalize: your DB uses 'picked_up', 'rider_assigned' etc, UI uses 'pickedUp', 'riderAssigned'
+  let st = s.toLowerCase().replace(/_/g,'');
+  let vendorAccepted = ['preparing','prepared','lookingforrider','riderassigned','pickedup','delivering','delivered'].includes(st);
+  let riderAssigned = ['riderassigned','pickedup','delivering','delivered'].includes(st);
+  let pickedUp = ['pickedup','delivering','delivered'].includes(st);
+  let hasOrder = !!(activeOrder && activeOrder.uuid);
 
-  // USER: Call Vendor when vendor accepted, Call Rider when picked up
-  showEl('userCallButtons', vendorAccepted || pickedUp);
-  showEl('userCallVendorBtn', vendorAccepted);
-  showEl('userCallRiderBtn', pickedUp);
-  showEl('callRiderBtn', pickedUp);
+  // 1. USER: Call Vendor when vendor accepted. Call Rider only after pickup.
+  showEl('userCallBar', hasOrder && (vendorAccepted || pickedUp));
+  showBtn('userCallVendorBtn', vendorAccepted);
+  showBtn('userCallRiderBtn', pickedUp);
 
-  // VENDOR: Call Customer when accepted, Call Rider when rider accepted
-  showEl('vendorCallButtons', vendorAccepted || riderAccepted);
-  showEl('vendorCallUserBtn', vendorAccepted);
-  showEl('vendorCallRiderBtn', riderAccepted);
+  // 2. VENDOR: Call Customer when vendor accepted. Call Rider when rider assigned.
+  showEl('vendorCallBar', hasOrder && (vendorAccepted || riderAssigned));
+  showBtn('vendorCallCustomerBtn', vendorAccepted);
+  showBtn('vendorCallRiderBtn', riderAssigned);
 
-  // RIDER: Call Vendor when rider accepted, Call Customer when picked up
-  showEl('riderPickupCallButtons', riderAccepted || pickedUp);
-  showEl('riderCallVendorBtn', riderAccepted);
-  showEl('riderCallUserBtnPickup', pickedUp);
-  showEl('riderDeliverCallButtons', riderAccepted || pickedUp);
-  showEl('riderCallVendorBtn2', riderAccepted);
-  showEl('riderCallUserBtn', pickedUp);
+  // 3. RIDER: Call Vendor when rider assigned. Call Customer only after pickup.
+  showEl('riderPickupCallBar', hasOrder && riderAssigned);
+  showBtn('riderPickupCallVendorBtn', riderAssigned);
+  showBtn('riderPickupCallCustomerBtn', pickedUp);
+  showEl('riderDeliverCallBar', hasOrder && pickedUp);
+  showBtn('riderDeliverCallCustomerBtn', pickedUp);
+  // Old rider home bar - hide it, we now use pickup/deliver bars
+  showEl('riderCallBar', false);
 }
 
-// Hook into your existing functions WITHOUT editing them
-let _origSyncUserStatus = syncUserStatus;
-syncUserStatus = function(){
-  _origSyncUserStatus.apply(this, arguments);
-  fetchCallPhones().then(updateCallButtons);
-  updateCallButtons();
-};
-let _origRenderVendorCurrent = renderVendorCurrent;
-renderVendorCurrent = function(){
-  _origRenderVendorCurrent.apply(this, arguments);
-  fetchCallPhones().then(updateCallButtons);
-  updateCallButtons();
-};
-// Reset phones when order changes
-let _origOrderAgain = orderAgain;
-orderAgain = function(){ callPhones = {user:'', vendor:'', rider:''}; _origOrderAgain.apply(this, arguments); };
+// Call this after every status change / sync
+let _origSyncUserStatus = window.syncUserStatus;
+window.syncUserStatus = async function(){ if(_origSyncUserStatus) await _origSyncUserStatus(); await fetchCallPhones(); };
