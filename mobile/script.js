@@ -49,7 +49,7 @@ async function restoreMyActiveOrder(){
     if(role==='user' && currentUser && currentUser.auth_id){
       let rc = await fetch(SUPABASE_URL + '/rest/v1/mm_customers?auth_user_id=eq.' + currentUser.auth_id + '&select=id', {headers});
       let cj = await rc.json(); let cid = (cj && cj[0]) ? cj[0].id : null;
-      if(!cid) return;
+      if(!cid){activeOrder=null;orderStatus=null;saveActive();return;}
       currentUser.customer_id = cid;
       url = SUPABASE_URL + '/rest/v1/mm_orders?customer_id=eq.' + cid + '&order_status=not.in.(delivered,cancelled)&order=created_at.desc&limit=1&select=*';
     } else if(role==='vendor' && currentVendor){
