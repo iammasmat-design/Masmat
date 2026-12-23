@@ -116,21 +116,21 @@ function fixCallBtns(){
 }
 setInterval(fixCallBtns, 2000);
 </script>
-  <script>
-// FORCE CALL SUPPORT ON USER TRACK PAGE
+<script>
+// FORCE CALL SUPPORT - re-insert every 1s before Cancel
 setInterval(function(){
   var track = document.getElementById('p-user-track');
   if(!track || track.classList.contains('hide')) return;
-  var hasSupport = false;
-  document.querySelectorAll('button,a').forEach(function(b){ if((b.innerText||'').indexOf('Call Support')!==-1) hasSupport = true; });
-  if(hasSupport) return;
-  var box = document.getElementById('trackLiveBox') || track;
+  if(document.getElementById('forcedSupportBtn')) return;
+  var cancelBtn = document.getElementById('cancelOrderBtn');
+  if(!cancelBtn || !cancelBtn.parentNode) return;
   var btn = document.createElement('button');
+  btn.id = 'forcedSupportBtn';
   btn.type = 'button';
   btn.innerText = '📞 Call Support';
-  btn.style.cssText = 'background:#009900;color:#fff;border:0;padding:10px 14px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer;width:100%;margin:10px 0';
+  btn.style.cssText = 'background:#009900;color:#fff;border:0;padding:10px 14px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer;width:100%;margin:10px 0;display:block';
   btn.onclick = function(){ window.location.href = 'tel:08080909822'; };
-  box.appendChild(btn);
-}, 2000);
+  cancelBtn.parentNode.insertBefore(btn, cancelBtn);
+}, 1000);
 </script>
 </body></html>
