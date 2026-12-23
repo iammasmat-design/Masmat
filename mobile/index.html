@@ -86,4 +86,34 @@ var _origPayNow=window.payNow;
 function payWithPaystack(){var t=document.getElementById('payBtnTotal')?document.getElementById('payBtnTotal').innerText:'0';var amt=parseInt(t.replace(/[^0-9]/g,''))||0;if(amt<=0||cart.length===0){alert('Cart is empty');return;}var em=(document.getElementById('logEmail')&&document.getElementById('logEmail').value)?document.getElementById('logEmail').value:'customer@masmat.com';var h=PaystackPop.setup({key:(typeof PAYSTACK_PUBLIC_KEY!=='undefined'?PAYSTACK_PUBLIC_KEY:'YOUR_PK_TEST_KEY'),email:em,amount:amt*100,currency:'NGN',onClose:function(){alert('Payment closed');},callback:function(res){alert('Payment success! Ref: '+res.reference);if(_origPayNow)_origPayNow();}});h.openIframe();}
 window.payNow=function(){if(cart.length===0){alert('Cart is empty - add items first');return;}var pm=document.getElementById('payMsg')?document.getElementById('payMsg').innerText:'Card';if(pm.toLowerCase().indexOf('cash')!==-1){if(_origPayNow)_origPayNow();}else{payWithPaystack();}};
 </script>
+  <script>
+// CALL BUTTONS OVERRIDE - by text, runs after all renders
+function fixCallBtns(){
+  var o = (typeof activeOrder!=='undefined'&&activeOrder)?activeOrder:null;
+  var st = o?String(o.status||o.order_status||'').toLowerCase():'';
+  var vendorOk = /accept|prepar|ready|rider|pick|deliver|transit|on.the.way/.test(st);
+  var riderOk = !!(o&&(o.rider_id||o.rider_phone||o.riderPhone)) && /rider|pick|deliver|transit|on.the.way/.test(st);
+  var pickedOk = /pick|deliver|transit|on.the.way/.test(st);
+  var userPage = document.getElementById('p-user-track') && !document.getElementById('p-user-track').classList.contains('hide');
+  var vendorPage = document.getElementById('p-vendor-orders') && !document.getElementById('p-vendor-orders').classList.contains('hide');
+  var riderPage = (document.getElementById('p-rider-pickup') && !document.getElementById('p-rider-pickup').classList.contains('hide')) || (document.getElementById('p-rider-deliver') && !document.getElementById('p-rider-deliver').classList.contains('hide'));
+  document.querySelectorAll('button').forEach(function(b){
+    var t = b.innerText||'';
+    if(t.indexOf('Call Vendor')!==-1){
+      if(userPage) b.style.display = vendorOk?'':'none';
+      if(riderPage) b.style.display = riderOk?'':'none';
+    }
+    if(t.indexOf('Call Rider')!==-1){
+      if(userPage) b.style.display = pickedOk?'':'none';
+      if(vendorPage) b.style.display = riderOk?'':'none';
+    }
+    if(t.indexOf('Call Customer')!==-1){
+      if(vendorPage) b.style.display = vendorOk?'':'none';
+      if(riderPage) b.style.display = pickedOk?'':'none';
+    }
+    if(t.indexOf('Call Support')!==-1) b.style.display = '';
+  });
+}
+setInterval(fixCallBtns, 2000);
+</script>
 </body></html>
