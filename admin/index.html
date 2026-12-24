@@ -182,39 +182,32 @@
 </div>
 <script src="script.js"></script>
   <script>
-// === ADMIN COD TOGGLE ===
-function _asb(){ return window.supabaseClient||window.sb||window.supabase||null; }
-function _adminUserId(){
-  var el=document.getElementById('detailID');
-  if(!el) return null;
-  var t=(el.innerText||'').replace('ID:','').trim();
-  return t==='—'?'':t;
-}
+<script>
+// === ADMIN COD TOGGLE - FIXED for mm_customers ===
 async function loadAdminCod(){
-  var id=_adminUserId(); if(!id) return;
-  var sb=_asb(); var count=0, blocked=false;
-  if(sb){
-    for(var t of ['customers','users','profiles']){
-      try{ var r=await sb.from(t).select('delivery_cancel_count,cod_blocked').eq('id',id).single(); if(r&&r.data){ count=r.data.delivery_cancel_count||0; blocked=!!r.data.cod_blocked; break; } }catch(e){}
-    }
-  }
-  var c=document.getElementById('codCancelCount'); if(c) c.innerText=count;
-  var s=document.getElementById('codAdminStatus'); if(s){ s.innerText=blocked?'BLOCKED (COD disabled)':'ALLOWED'; s.style.color=blocked?'red':'green'; }
-  var b=document.getElementById('codAdminBtn'); if(b){ b.innerText=blocked?'✅ ENABLE COD (Reset to 0)':'🚫 DISABLE COD'; b.style.background=blocked?'#27ae60':'#e74c3c'; }
+  if(typeof currentDetail==='undefined'||!currentDetail) return;
+  var c=document.getElementById('codCancelCount'); if(c) c.innerText=currentDetail.delivery_cancel_count||0;
+  var s=document.getElementById('codAdminStatus');
+  var blocked=!!currentDetail.cod_blocked;
+  if(s){ s.innerText=blocked?'BLOCKED (COD disabled)':'ALLOWED'; s.style.color=blocked?'red':'green'; }
+  var b=document.getElementById('codAdminBtn');
+  if(b){ b.innerText=blocked?'✅ ENABLE COD (Reset to 0)':'🚫 DISABLE COD'; b.style.background=blocked?'#27ae60':'#e74c3c'; }
 }
 async function adminToggleCod(){
-  var id=_adminUserId(); if(!id){ alert('Open a user first'); return; }
-  var sb=_asb();
-  var currentlyBlocked=(document.getElementById('codAdminStatus')||{}).innerText||'';
-  var isBlocked=currentlyBlocked.indexOf('BLOCKED')!==-1;
+  if(typeof currentDetail==='undefined'||!currentDetail){ alert('Open a user first'); return; }
+  var isBlocked=!!currentDetail.cod_blocked;
   var newBlocked=!isBlocked;
   var newCount=newBlocked?3:0;
-  if(!confirm((newBlocked?'Disable COD for this user?':'Enable COD and reset cancel count to 0?'))) return;
-  if(sb){
-    for(var t of ['customers','users','profiles']){
-      try{ var r=await sb.from(t).update({cod_blocked:newBlocked,delivery_cancel_count:newCount}).eq('id',id); if(r&&!r.error) break; }catch(e){}
-    }
+  if(!confirm(newBlocked?'Disable COD for this user?':'Enable COD and reset cancel count to 0?')) return;
+  var ok=false;
+  if(typeof updateCurrent==='function'){ ok=await updateCurrent({cod_blocked:newBlocked,delivery_cancel_count:newCount}); }
+  if(!ok){
+    var r=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?id=eq.'+encodeURIComponent(currentDetail.id),{method:'PATCH',headers,body:JSON.stringify({cod_blocked:newBlocked,delivery_cancel_count:newCount})});
+    ok=r.ok;
   }
+  if(!ok){ alert('Save failed - check columns exist in mm_customers'); return; }
+  currentDetail.cod_blocked=newBlocked;
+  currentDetail.delivery_cancel_count=newCount;
   document.getElementById('codAdminMsg').innerText=newBlocked?'COD disabled for this user':'COD enabled, count reset to 0 ✅';
   loadAdminCod();
 }
