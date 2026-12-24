@@ -22,6 +22,7 @@
 <div class="tile" onclick="show('p-orders')"><div class="tileIcon">📈</div><b>ORDERS</b><small>Live Orders • MM- Ref</small></div>
 <div class="tile" onclick="show('p-complaints')"><div class="tileIcon">📩</div><b>COMPLAINTS</b><small>From Users</small><br><b id="complaintBadge" style="color:#e74c3c">0 New</b></div>
 <div class="tile" onclick="show('p-promos')"><div class="tileIcon">🎁</div><b>PROMOS</b><small>Give Discounts</small></div>
+  <div class="tile" onclick="showCodBlocked()"><div class="tileIcon">🚫</div><b>COD BLOCKED</b><small>Users blocked from COD</small></div>
 <div class="tile" onclick="show('p-home-promos')" style="border:2px solid #f58220"><div class="tileIcon">🖼️</div><b>HOME PROMOS</b><small>Promotions & Offers</small><br><small>Shows on Users Home</small></div>
 <div class="tile" onclick="show('p-ratings')" style="border:2px solid #f58220"><div class="tileIcon">⭐</div><b>RATINGS</b><small>Rate Rider + Vendor</small><br><b id="ratingBadge" style="color:#f58220">0 New</b></div>
 <div class="tile" onclick="show('p-finance')"><div class="tileIcon">💰</div><b>FINANCE</b><small>Paystack + Cash + Payouts</small></div>
@@ -211,5 +212,46 @@ async function adminToggleCod(){
   loadAdminCod();
 }
 setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.classList.contains('hide')) loadAdminCod(); },3000);
+</script>
+  <div id="p-cod-blocked" style="display:none">
+  <h2>🚫 COD Blocked Users</h2>
+  <p style="color:#666">Users blocked from Cash on Delivery (3 rider-cancelled). Tap ENABLE to unblock.</p>
+  <div id="codBlockedList">Loading...</div>
+  <br>
+  <button onclick="show('p-dash')">⬅ Back to Dashboard</button>
+</div>
+  <script>
+// === COD BLOCKED LIST PAGE ===
+async function showCodBlocked(){
+  try{ if(window.ALL && !ALL.includes('p-cod-blocked')) ALL.push('p-cod-blocked'); }catch(e){}
+  show('p-cod-blocked');
+  loadCodBlockedList();
+}
+async function loadCodBlockedList(){
+  var el=document.getElementById('codBlockedList');
+  if(!el) return;
+  el.innerHTML='Loading...';
+  try{
+    var r=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?cod_blocked=eq.true&select=*&order=created_at.desc',{headers});
+    var list=await r.json();
+    if(!list||!list.length){ el.innerHTML='<div class="empty">No users blocked from COD 🎉</div>'; return; }
+    el.innerHTML=list.map(function(u){
+      var name=u.full_name||u.name||u.email||'User';
+      var idStr=String(u.id).replace(/'/g,'');
+      return '<div class="card" style="margin:8px 0"><div class="row"><span><b>'+name+'</b><br><small>'+(u.email||'')+' • '+(u.phone||'')+'</small></span><b style="color:#e74c3c">BLOCKED</b></div>'
+      +'<div class="row"><span>Rider-cancelled</span><b>'+(u.delivery_cancel_count||0)+' / 3</b></div>'
+      +'<button class="badge" style="background:#27ae60;width:100%;padding:10px" onclick="enableCodFromList(\''+idStr+'\')">✅ ENABLE COD (Reset to 0)</button></div>';
+    }).join('');
+  }catch(e){ el.innerHTML='<div class="empty">Could not load list</div>'; }
+}
+async function enableCodFromList(id){
+  if(!confirm('Enable COD for this user and reset cancel count to 0?')) return;
+  try{
+    var r=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers,body:JSON.stringify({cod_blocked:false,delivery_cancel_count:0})});
+    if(!r.ok) return alert('Enable failed');
+    alert('✅ COD Enabled for this user');
+    loadCodBlockedList();
+  }catch(e){ alert('Enable failed'); }
+}
 </script>
 </body></html>
