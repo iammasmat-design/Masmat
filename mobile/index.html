@@ -267,4 +267,33 @@ async function riderCancelOrder(){
   if(window.show) show('p-rider-home');
 }
 </script>
+  <script>
+// === ENSURE mm_customers ROW EXISTS ON LOGIN ===
+var _origLogin2=window.login;
+window.login=async function(){
+  if(_origLogin2) await _origLogin2();
+  try{
+    setTimeout(async function(){
+      if(typeof currentUser==='undefined'||!currentUser||!currentUser.auth_id) return;
+      var r=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?auth_user_id=eq.'+encodeURIComponent(currentUser.auth_id)+'&select=id',{headers});
+      var d=await r.json();
+      if(d&&d[0]){ currentUser.customer_id=d[0].id; return; }
+      // No row - create it from login info
+      var email=(currentUser.email||document.getElementById('logEmail')?.value||document.getElementById('regEmail')?.value||'').trim();
+      var name=(currentUser.full_name||currentUser.name||document.getElementById('regName')?.value||email.split('@')[0]||'User').trim();
+      var phone=(currentUser.phone||document.getElementById('regPhone')?.value||'').trim();
+      var res=await fetch(SUPABASE_URL+'/rest/v1/mm_customers',{
+        method:'POST',
+        headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'},
+        body:JSON.stringify({auth_user_id:currentUser.auth_id,full_name:name,name:name,email:email,phone:phone,status:'active',is_active:true,delivery_cancel_count:0,cod_blocked:false})
+      });
+      if(res.ok){
+        var jd=await res.json(); if(jd&&jd[0]) currentUser.customer_id=jd[0].id;
+      } else {
+        console.log('ensureCustomerRow failed', await res.text());
+      }
+    },1000);
+  }catch(e){}
+};
+</script>
 </body></html>
