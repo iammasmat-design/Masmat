@@ -133,4 +133,41 @@ setInterval(function(){
   cancelBtn.parentNode.insertBefore(btn, cancelBtn);
 }, 1000);
 </script>
+  <script>
+// SMART CALL - find phone from anywhere
+window.callPerson = function(role){
+  var o = (typeof activeOrder!=='undefined'&&activeOrder)?activeOrder:null;
+  var phone = '';
+  if(o){
+    var fields = role==='user' ? ['customer_phone','user_phone','customerPhone','userPhone','phone','customer_phone_number']
+      : role==='vendor' ? ['vendor_phone','vendorPhone','vendor_phone_number','store_phone']
+      : ['rider_phone','riderPhone','rider_phone_number','driver_phone'];
+    for(var i=0;i<fields.length;i++){ if(o[fields[i]]){ phone=String(o[fields[i]]).replace(/[^0-9+]/g,''); break; } }
+  }
+  // Fallback: search all saved users/customers in localStorage by id
+  if(!phone && o){
+    var wantId = role==='user' ? (o.customer_id||o.user_id||o.customerId) : role==='vendor' ? (o.vendor_id||o.vendorId) : (o.rider_id||o.riderId);
+    try{
+      for(var k=0;k<localStorage.length;k++){
+        var key = localStorage.key(k);
+        try{
+          var val = JSON.parse(localStorage.getItem(key)||'null');
+          var arr = Array.isArray(val) ? val : (val && Array.isArray(val.users) ? val.users : null);
+          if(arr){
+            for(var j=0;j<arr.length;j++){
+              var u = arr[j];
+              if(u && (u.id==wantId || u.customer_id==wantId || u.email==(o.customer_email||o.user_email))){
+                if(u.phone||u.phone_number||u.mobile){ phone=String(u.phone||u.phone_number||u.mobile).replace(/[^0-9+]/g,''); break; }
+              }
+            }
+          }
+        }catch(e){}
+        if(phone) break;
+      }
+    }catch(e){}
+  }
+  if(!phone){ alert('Phone number not available for this order yet'); return; }
+  window.location.href = 'tel:' + phone;
+};
+</script>
 </body></html>
