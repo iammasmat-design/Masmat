@@ -218,7 +218,7 @@ setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.clas
   <p style="color:#666">Users blocked from Cash on Delivery (3 rider-cancelled). Tap ENABLE to unblock.</p>
   <div id="codBlockedList">Loading...</div>
   <br>
- <button onclick="show('p-dash');document.getElementById('p-cod-blocked').style.display='none';">⬅ Back to Dashboard</button>
+ <button onclick="document.getElementById('p-cod-blocked').style.display='none';location.reload()" style="background:#eef2f7;border:0;padding:8px 12px;border-radius:20px;font-weight:600">⬅ Back to Dashboard</button>
 </div>
   <script>
 // === COD BLOCKED LIST PAGE ===
