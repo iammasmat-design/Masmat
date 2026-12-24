@@ -7,7 +7,7 @@ let allUsers=[],allRiders=[],allVendors=[],allOrders=[],allPromos=[],allComplain
 let allHomePromos=[], homePromoIdx=0, homePromoTimer=null, adminOrderFilter='all', allRatings=[], allReviews=[];
 let homePromoImageData=null, addPhotoData=null;
 let homePromoOrigImg=null, homePromoZoom=1, homePromoPos={x:0,y:0}, homePromoDragging=false, homePromoLast={x:0,y:0};
-let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap','p-home-promos','p-ratings'];
+let ALL=['p-login','p-dash','p-accounts','p-detail','p-add','p-verify','p-orders','p-dispute','p-finance','p-fare','p-profile','p-promos','p-complaints','p-livemap','p-home-promos','p-ratings','p-cod-blocked'];
 let _adminMap=null;
 function adminLogin(){
   let u=document.getElementById('adminUser').value.trim();
@@ -46,8 +46,11 @@ function show(id){
   if(id==='p-home-promos') loadHomePromos();
   if(id==='p-ratings'){ loadRatings(); loadReviews(); }
   if(id==='p-complaints') loadComplaints();
-  if(id==='p-fare') loadFare();
+  if(id==='p-fare') loadFare(); if(id==='p-cod-blocked') loadCodBlockedList();
   if(id==='p-livemap') setTimeout(loadLiveMap,300);
+}
+function showCodBlocked(){
+  show('p-cod-blocked');
 }
 function goBack(){
   if(hist.length>0){let prev=hist.pop();ALL.forEach(x=>{let e=document.getElementById(x); if(e) e.classList.add('hide');});document.getElementById(prev).classList.remove('hide');}
