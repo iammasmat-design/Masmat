@@ -213,7 +213,7 @@ async function adminToggleCod(){
 }
 setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.classList.contains('hide')) loadAdminCod(); },3000);
 </script>
- <div id="p-cod-blocked" class="page" style="display:none">
+<div id="p-cod-blocked" class="page" style="display:none;position:fixed;top:0;left:0;right:0;bottom:60px;background:#fff;z-index:999;overflow:auto;padding:16px">
   <h2>🚫 COD Blocked Users</h2>
   <p style="color:#666">Users blocked from Cash on Delivery (3 rider-cancelled). Tap ENABLE to unblock.</p>
   <div id="codBlockedList">Loading...</div>
