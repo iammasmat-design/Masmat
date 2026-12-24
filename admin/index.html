@@ -218,13 +218,14 @@ setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.clas
   <p style="color:#666">Users blocked from Cash on Delivery (3 rider-cancelled). Tap ENABLE to unblock.</p>
   <div id="codBlockedList">Loading...</div>
   <br>
-  <button onclick="show('p-dash')">⬅ Back to Dashboard</button>
+ <button onclick="show('p-dash');document.getElementById('p-cod-blocked').style.display='none';">⬅ Back to Dashboard</button>
 </div>
   <script>
 // === COD BLOCKED LIST PAGE ===
 async function showCodBlocked(){
-  try{ if(window.ALL && !ALL.includes('p-cod-blocked')) ALL.push('p-cod-blocked'); }catch(e){}
-  show('p-cod-blocked');
+try{ if(typeof ALL!=='undefined' && !ALL.includes('p-cod-blocked')) ALL.push('p-cod-blocked'); }catch(e){}
+document.querySelectorAll('[id^="p-"]').forEach(function(el){ el.style.display='none'; });
+var pg=document.getElementById('p-cod-blocked'); if(pg) pg.style.display='block';
   loadCodBlockedList();
 }
 async function loadCodBlockedList(){
