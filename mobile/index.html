@@ -170,4 +170,84 @@ window.callPerson = function(role){
   window.location.href = 'tel:' + phone;
 };
 </script>
+  <script>
+// === COD BLOCK + RIDER CANCEL ===
+function _sb(){ return window.supabaseClient||window.sb||window.supabase||null; }
+function _codKey(id){ return 'masmat_cod_'+id; }
+async function getCodStateFor(id){
+  if(!id) return {count:0,blocked:false};
+  try{
+    var sb=_sb();
+    if(sb){
+      for(var t of ['customers','users','profiles']){
+        try{
+          var r=await sb.from(t).select('delivery_cancel_count,cod_blocked').eq('id',id).single();
+          if(r&&r.data) return {count:r.data.delivery_cancel_count||0,blocked:!!r.data.cod_blocked};
+        }catch(e){}
+      }
+    }
+  }catch(e){}
+  try{ return JSON.parse(localStorage.getItem(_codKey(id))||'{"count":0,"blocked":false}'); }catch(e){ return {count:0,blocked:false}; }
+}
+async function setCodState(id,count,blocked){
+  try{ localStorage.setItem(_codKey(id),JSON.stringify({count:count,blocked:blocked})); }catch(e){}
+  try{
+    var sb=_sb();
+    if(sb){
+      for(var t of ['customers','users','profiles']){
+        try{ var r=await sb.from(t).update({delivery_cancel_count:count,cod_blocked:blocked}).eq('id',id); if(r&&!r.error) break; }catch(e){}
+      }
+    }
+  }catch(e){}
+}
+function _curUserId(){
+  var u=(typeof currentUser!=='undefined'&&currentUser)?currentUser:null;
+  if(u) return u.id||u.customer_id||u.user_id||null;
+  try{ var s=JSON.parse(localStorage.getItem('masmat_user')||localStorage.getItem('currentUser')||'null'); if(s) return s.id||s.customer_id||s.user_id||null; }catch(e){}
+  return null;
+}
+async function enforceCod(){
+  var payPage=document.getElementById('p-user-pay');
+  if(!payPage||payPage.classList.contains('hide')) return;
+  var cod=document.getElementById('codOpt');
+  var note=document.getElementById('codBlockedNote');
+  if(!cod) return;
+  var id=_curUserId();
+  var s=await getCodStateFor(id);
+  if(s.blocked||s.count>=3){
+    cod.style.opacity='0.45'; cod.style.pointerEvents='none'; cod.style.background='#eee';
+    if(note) note.style.display='block';
+    var pm=document.getElementById('payMsg');
+    if(pm&&(pm.innerText||'').toLowerCase().indexOf('cash')!==-1){
+      var cardOpt=document.querySelector('.payOpt');
+      if(cardOpt&&window.selPay) selPay(cardOpt,'Card');
+    }
+  } else {
+    cod.style.opacity=''; cod.style.pointerEvents=''; cod.style.background='';
+    if(note) note.style.display='none';
+  }
+}
+setInterval(enforceCod,2000);
+async function riderCancelOrder(){
+  if(typeof activeOrder==='undefined'||!activeOrder){ alert('No active order'); return; }
+  var reason=prompt('Why cancel?\n1 = Customer refused\n2 = No answer / did not come\n3 = Wrong address\nType 1, 2 or 3:');
+  if(!reason) return;
+  var map={'1':'Customer refused','2':'No answer - did not come to collect','3':'Wrong address'};
+  var reasonText=map[reason]||reason;
+  if(!confirm('Cancel this order?\nReason: '+reasonText)) return;
+  var cid=activeOrder.customer_id||activeOrder.user_id||activeOrder.customerId;
+  try{
+    var sb=_sb();
+    if(sb&&activeOrder.id){ try{ await sb.from('orders').update({status:'cancelled',cancel_reason:reasonText,cancelled_by:'rider',cancel_stage:'at_delivery'}).eq('id',activeOrder.id); }catch(e){} }
+  }catch(e){}
+  if(cid){
+    var cur=(await getCodStateFor(cid)).count;
+    var nCount=cur+1;
+    await setCodState(cid,nCount,nCount>=3);
+  }
+  activeOrder.status='cancelled';
+  alert('Order cancelled.\nReason: '+reasonText);
+  if(window.show) show('p-rider-home');
+}
+</script>
 </body></html>
