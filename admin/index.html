@@ -54,6 +54,7 @@
 <br><div class="row"><span>Current Status</span><b id="detailStatus2">—</b></div>
 <div class="row"><span>Can Login?</span><b id="detailCanLogin">—</b></div>
 </div>
+  <div class="card" id="codAdminCard" style="border:2px solid #e74c3c"><b>💵 CASH ON DELIVERY CONTROL</b><br><small>Rider-cancelled at delivery: <b id="codCancelCount">0</b> / 3</small><br><small>Status: <b id="codAdminStatus">—</b></small><br><br><button class="btn" id="codAdminBtn" style="background:#e74c3c" onclick="adminToggleCod()">🚫 DISABLE COD</button><div id="codAdminMsg" style="margin-top:8px;font-size:12px;color:green"></div></div>
 <div class="card" id="issuePromoCard" style="border:2px solid #f58220"><b>🎁 ISSUE PROMO TO THIS USER</b><br><small>Give this user a personal discount</small><br><br><input id="issuePromoCode" placeholder="🎁 Promo Code e.g. MASMAT10"><input id="issuePromoValue" placeholder="💰 Discount Value e.g. 500 or 10"><select id="issuePromoType" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px"><option value="amount">Fixed Amount ₦ OFF</option><option value="percent">Percent % OFF</option></select><button class="btn" style="background:#f58220" onclick="issuePromoToUser()">🎁 Issue Promo to This User</button><div id="issuePromoResult" style="margin-top:8px;color:green;font-weight:800"></div></div>
 <div class="card"><b>ACCOUNT HISTORY — Same MM- Ref as Mobile App</b><div id="detailHistory" class="empty">No history yet — real activity from Supabase will show here</div></div>
 </div>
@@ -180,4 +181,43 @@
 </div>
 </div>
 <script src="script.js"></script>
+  <script>
+// === ADMIN COD TOGGLE ===
+function _asb(){ return window.supabaseClient||window.sb||window.supabase||null; }
+function _adminUserId(){
+  var el=document.getElementById('detailID');
+  if(!el) return null;
+  var t=(el.innerText||'').replace('ID:','').trim();
+  return t==='—'?'':t;
+}
+async function loadAdminCod(){
+  var id=_adminUserId(); if(!id) return;
+  var sb=_asb(); var count=0, blocked=false;
+  if(sb){
+    for(var t of ['customers','users','profiles']){
+      try{ var r=await sb.from(t).select('delivery_cancel_count,cod_blocked').eq('id',id).single(); if(r&&r.data){ count=r.data.delivery_cancel_count||0; blocked=!!r.data.cod_blocked; break; } }catch(e){}
+    }
+  }
+  var c=document.getElementById('codCancelCount'); if(c) c.innerText=count;
+  var s=document.getElementById('codAdminStatus'); if(s){ s.innerText=blocked?'BLOCKED (COD disabled)':'ALLOWED'; s.style.color=blocked?'red':'green'; }
+  var b=document.getElementById('codAdminBtn'); if(b){ b.innerText=blocked?'✅ ENABLE COD (Reset to 0)':'🚫 DISABLE COD'; b.style.background=blocked?'#27ae60':'#e74c3c'; }
+}
+async function adminToggleCod(){
+  var id=_adminUserId(); if(!id){ alert('Open a user first'); return; }
+  var sb=_asb();
+  var currentlyBlocked=(document.getElementById('codAdminStatus')||{}).innerText||'';
+  var isBlocked=currentlyBlocked.indexOf('BLOCKED')!==-1;
+  var newBlocked=!isBlocked;
+  var newCount=newBlocked?3:0;
+  if(!confirm((newBlocked?'Disable COD for this user?':'Enable COD and reset cancel count to 0?'))) return;
+  if(sb){
+    for(var t of ['customers','users','profiles']){
+      try{ var r=await sb.from(t).update({cod_blocked:newBlocked,delivery_cancel_count:newCount}).eq('id',id); if(r&&!r.error) break; }catch(e){}
+    }
+  }
+  document.getElementById('codAdminMsg').innerText=newBlocked?'COD disabled for this user':'COD enabled, count reset to 0 ✅';
+  loadAdminCod();
+}
+setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.classList.contains('hide')) loadAdminCod(); },3000);
+</script>
 </body></html>
