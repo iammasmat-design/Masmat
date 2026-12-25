@@ -180,6 +180,15 @@
 <div onclick="show('p-finance')">💰<br><b>Finance</b></div>
 <div onclick="show('p-profile')">👤<br><b>Profile</b></div>
 </div>
+<div id="p-cod-blocked" class="page hide">
+  <div class="head">
+    ...
+    <h1>🚫 COD Blocked Users</h1>
+    <p>Users blocked from...</p>
+  </div>
+  <button onclick="show('p-dashboard')">⬅ Back to Dashboard</button>
+  <div id="codBlockedList"></div>
+</div>  
 </div>
 <script src="script.js"></script>
   <script>
@@ -213,13 +222,7 @@ async function adminToggleCod(){
 }
 setInterval(function(){ var d=document.getElementById('p-detail'); if(d&&!d.classList.contains('hide')) loadAdminCod(); },3000);
 </script>
-<div id="p-cod-blocked" class="page hide">
-  <h2>🚫 COD Blocked Users</h2>
-  <p style="color:#666">Users blocked from Cash on Delivery (3 rider-cancelled). Tap ENABLE to unblock.</p>
-  <div id="codBlockedList">Loading...</div>
-  <br>
-<button onclick="show('p-dash')" style="background:#eef2f7;border:0;padding:8px 12px;border-radius:20px;font-weight:600">⬅ Back to Dashboard</button>
-</div>
+
   <script>
 // === COD BLOCKED LIST PAGE ===
 async function showCodBlocked(){
