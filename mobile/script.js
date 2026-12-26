@@ -125,16 +125,21 @@ async function payNow(){let {total}=getFinalTotal();if(cart.length===0)return al
 async function finishOrder(pay,total){let vendorUuid=cart[0]?cart[0].vendor_uuid:null;let orderNum=window._pendingOrderRef||genOrderRef();window._pendingOrderRef=orderNum;try{let custId=null;if(currentUser&&currentUser.auth_id){let rc=await fetch(SUPABASE_URL+'/rest/v1/mm_customers?auth_user_id=eq.'+currentUser.auth_id+'&select=id',{headers});let arr=await rc.json();if(arr&&arr[0])custId=arr[0].id;}if(!custId){let rc2=await fetch(SUPABASE_URL+'/rest/v1/mm_customers',{method:'POST',headers,body:JSON.stringify({full_name:currentUser?currentUser.name:'Customer',email:currentUser?currentUser.email:'',phone:''})});let j2=await rc2.json();if(j2&&j2.id)custId=j2.id;}if(custId&&vendorUuid){let pickupAddr='';let v=vendors.find(x=>x.uuid===vendorUuid);if(v)pickupAddr=v.name;let dropAddr=deliveryAddress||(document.getElementById('dropLoc')?document.getElementById('dropLoc').value:'');let pLat=null,pLng=null,dLat=deliveryLat,dLng=deliveryLng;try{if(typeof geoSearch==='function'){let a=await geoSearch(pickupAddr);if(a){pLat=a[0];pLng=a[1];}if(!dLat&&dropAddr){let b=await geoSearch(dropAddr);if(b){dLat=b[0];dLng=b[1];}}}}catch(e){}let fee=window._payFee||deliveryFare||settings.customer_delivery_fee;let grouped=getGroupedCart();let ores=await fetch(SUPABASE_URL+'/rest/v1/mm_orders',{method:'POST',headers,body:JSON.stringify({order_number:orderNum,customer_id:custId,customer_name:currentUser?currentUser.name:'Customer',customer_email:currentUser?currentUser.email:'',vendor_id:vendorUuid,delivery_address:dropAddr,pickup_address:pickupAddr,pickup_lat:pLat,pickup_lng:pLng,delivery_lat:dLat,delivery_lng:dLng,subtotal:getCartTotal(),delivery_fee:fee,total_amount:total,promo_code:promoCodeApplied||null,promo_discount:promoDiscount||0,order_status:'pending',payment_status:payMethod==='Cash on Delivery'?'pending':'paid'})});let oj=await ores.json();let orderId=oj&&oj.id?oj.id:(Array.isArray(oj)&&oj[0]?oj[0].id:null);if(orderId){for(let g of grouped){await fetch(SUPABASE_URL+'/rest/v1/mm_order_items',{method:'POST',headers,body:JSON.stringify({order_id:orderId,item_name:g.name,quantity:g.qty,unit_price:g.price,line_total:g.price*g.qty})});}activeOrder={status:'pending',id:orderNum,uuid:orderId,vendor_uuid:vendorUuid,pickup:pickupAddr,addr:dropAddr,pickup_lat:pLat,pickup_lng:pLng,delivery_lat:dLat,delivery_lng:dLng};orderStatus='pending';lastOrder=null;saveActive();}}}catch(e){console.error(e);}cart=[];promoDiscount=0;promoCodeApplied='';window._pendingOrderRef=null;updateCart();if(!activeOrder||activeOrder.id!==orderNum)activeOrder={status:'pending',id:orderNum};orderStatus='pending';saveActive();syncUserStatus();await loadRealData();show('p-user-track');}
 function confirmDelivery(){if(!activeOrder||!activeOrder.uuid){alert('Please complete checkout first - no real order yet.');show('p-user-cart');return;}syncUserStatus();show('p-user-track');}
 function handlePromoClick(){
-  let p = promoSlides[promoSlideIdx % promoSlides.length] || {};
-  let type = p.cta_type || 'shopping';
-  let target = p.cta_target || 'shopping';
-  if(type === 'vendor' && target){
-  let idx = vendors.findIndex(v => String(v.id)===String(target) || String(v.vendor_id)===String(target) || String(v.uuid)===String(target));
-  if(idx >= 0){ openVendorShop(vendors[idx]); return; }
-}
-  if(type === 'page' && target){
-    if(target.indexOf('p-') === 0){ show(target); return; }
-  }
+  try{
+    let p = promoSlides[promoSlideIdx % promoSlides.length] || {};
+    let type = p.cta_type || 'shopping';
+    let target = p.cta_target || '';
+    if(type === 'vendor' && target){
+      let v = (vendors || []).find(function(x){
+        return [x.id, x.vendor_id, x.uuid, x.slug, x.shop_name, x.name].some(function(f){ return f && String(f) === String(target); }) || (x.shop_name && String(x.shop_name).toLowerCase() === String(target).toLowerCase()) || (x.name && String(x.name).toLowerCase() === String(target).toLowerCase());
+      });
+      if(v){
+        try{ openVendorShop(v); }catch(e){ show('p-user-shop'); }
+        return;
+      }
+    }
+    if(type === 'page' && target && target.indexOf('p-') === 0){ show(target); return; }
+  }catch(e){}
   show('p-user-shop');
 }
 
