@@ -373,7 +373,8 @@ async function loadPromoVendors(){
       return;
     }
     sel.innerHTML='<option value="">Select Vendor...</option>' + list.map(v=>{
-      let name=v.business_name||v.full_name||v.name||v.shop_name||v.email||'Vendor';
+      let 
+name=v.store_name||v.business_name||v.name||v.owner_name||v.email||'Vendor';
       let id=v.id||v.uuid;
       return '<option value="'+id+'">'+name+'</option>';
     }).join('');
