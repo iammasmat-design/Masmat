@@ -131,6 +131,14 @@
 <input id="homePromoTitle" placeholder="Title (Optional — leave empty for photo only)">
 <input id="homePromoSubtitle" placeholder="Subtitle (Optional — leave empty for photo only)">
 <input id="homePromoCta" placeholder="Button (Optional — e.g. Order Now)">
+  <label style="font-size:13px;font-weight:800">🎯 When Button is Clicked, Go To:</label>
+<select id="homePromoCtaType" onchange="togglePromoTarget()" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px">
+<option value="shopping">🛒 Shopping Page</option>
+<option value="vendor">🏪 Vendor Shop</option>
+<option value="page">📄 App Page (Orders / Track / etc)</option>
+</select>
+<input id="homePromoCtaTarget" placeholder="e.g. p-orders" style="display:none">
+<select id="homePromoVendor" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:25px;margin-bottom:10px;display:none"><option value="">Select Vendor...</option></select>
 <button class="btn" onclick="addHomePromo()">✅ Add Home Promo</button>
 <div id="homePromoResult" style="margin-top:10px;font-weight:800;color:green"></div></div>
 <div class="card"><b>Live Preview — Exactly as User Sees (slides every 5s)</b><div id="homePromoPreview">Loading...</div></div>
