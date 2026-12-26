@@ -129,9 +129,7 @@ function handlePromoClick(){
   let type = p.cta_type || 'shopping';
   let target = p.cta_target || 'shopping';
   if(type === 'vendor' && target){
-    let idx = vendors.findIndex(v => v.uuid === target || String(v.uuid) === String(target));
-    if(idx >= 0){ openMenu(idx); return; }
-    show('p-user-shop'); return;
+    let idx = vendors.findIndex(v => String(v.id)===String(target) || String(v.vendor_id)===String(target) || String(v.uuid)===String(target));
   }
   if(type === 'page' && target){
     if(target.indexOf('p-') === 0){ show(target); return; }
