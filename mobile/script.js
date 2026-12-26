@@ -143,18 +143,7 @@ function renderPromoSlide(){
   if(!promoSlides.length){el.innerHTML='<div class="card"><b>YOU SHOP. WE DELIVER.</b><br><small>From Stores & Restaurants Straight To Your Door</small><br><br><button type="button" class="btn btnO" onclick="show(\'p-user-shop\')">Order Your Delivery Today →</button></div>';return;}
   let p=promoSlides[promoSlideIdx%promoSlides.length];
   let imgHtml=(p.image_url&&p.image_url.trim())?'<img src="'+p.image_url+'" onerror="this.style.display=\'none\'" alt="">':'';
- el. innerHTML='<div class="card promoCard">
-‹div class="promoText"><b>'+(p.titlell'YOU
-SHOP. WE DELIVER. ' )+</b><br><small>'+ (p.subtitlel|'')+'</small>
-</div>'+imgHtml+'<div style="padding:12px">
-‹button type="button" class="btn btnO" onclick="handlePromoClick">'+
-(p.cta|| 'Order Your Delivery Today')+'
-></button></div>'+
-(promoSlides.length>1?'<div style="text-align: center;padding-bottom:10px; font-size:18px;letter-
-spacing:4px">'+promoSlides.map ((_,i)=>'<span
-style="color: '+
-(i===promoSlideIdx?'#f58220': '#ddd' )+'">•</sp
-an>') - join('')+'</div>':'')+'</div>';
+el.innerHTML='<div class="card promoCard"><div class="promoText"><b>'+(p.title||'YOU SHOP. WE DELIVER.')+'</b><br><small>'+(p.subtitle||'')+'</small></div>'+imgHtml+'<div style="padding:12px"><button type="button" class="btn btnO" onclick="handlePromoClick()">'+(p.cta||'Order Your Delivery Today')+'</button></div>'+(promoSlides.length>1?'<div style="text-align:center;padding-bottom:10px;font-size:18px;letter-spacing:4px">'+promoSlides.map((_,i)=>'<span style="color:'+(i===promoSlideIdx?'#f58220':'#ddd')+'">●</span>').join('')+'</div>':'')+'</div>';
 }
 async function loadPromos(){let el=document.getElementById('homePromos');if(!el)return;try{let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos?is_active=eq.true&order=created_at.desc&limit=10',{headers});if(r.ok)promoSlides=await r.json();}catch(e){}promoSlideIdx=0;renderPromoSlide();if(promoSlideTimer)clearInterval(promoSlideTimer);if(promoSlides.length>1){promoSlideTimer=setInterval(()=>{promoSlideIdx=(promoSlideIdx+1)%promoSlides.length;renderPromoSlide();},5000);}}
 function showRatingPopup(order){pendingRatingOrder=order;let refEl=document.getElementById('rateOrderRef');if(refEl)refEl.innerText=order.id||order.order_number||'—';show('p-user-rate');}
