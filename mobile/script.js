@@ -130,13 +130,10 @@ function handlePromoClick(){
     let type = p.cta_type || 'shopping';
     let target = p.cta_target || '';
     if(type === 'vendor' && target){
-      let v = (vendors || []).find(function(x){
+      let idx = (vendors || []).findIndex(function(x){
         return [x.id, x.vendor_id, x.uuid, x.slug, x.shop_name, x.name].some(function(f){ return f && String(f) === String(target); }) || (x.shop_name && String(x.shop_name).toLowerCase() === String(target).toLowerCase()) || (x.name && String(x.name).toLowerCase() === String(target).toLowerCase());
       });
-      if(v){
-        try{ openVendorShop(v); }catch(e){ show('p-user-shop'); }
-        return;
-      }
+      if(idx >= 0){ openMenu(idx); return; }
     }
     if(type === 'page' && target && target.indexOf('p-') === 0){ show(target); return; }
   }catch(e){}
