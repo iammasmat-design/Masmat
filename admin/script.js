@@ -340,13 +340,33 @@ async function addHomePromo(){
   let subtitle=document.getElementById('homePromoSubtitle').value.trim()||'';
   let image_url=homePromoImageData || null;
   let cta=document.getElementById('homePromoCta').value.trim()||'';
+  let cta_type=document.getElementById('homePromoCtaType').value;
+  let cta_target='shopping';
+  if(cta_type==='vendor'){ cta_target=document.getElementById('homePromoVendor').value; }
+  if(cta_type==='page'){ cta_target=document.getElementById('homePromoCtaTarget').value.trim()||'shopping'; }
+  if(cta_type==='shopping'){ cta_target='shopping'; }
   if(!image_url && !title){ return alert('Upload a photo OR enter a title'); }
-  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title:title||null,subtitle:subtitle||null,image_url,cta:cta||null,is_active:true})});
+  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_promos',{method:'POST',headers,body:JSON.stringify({title:title||null,subtitle:subtitle||null,image_url,cta:cta||null,cta_type,cta_target,is_active:true})});
   if(!r.ok){ alert('Add failed - check mm_promos table exists'); return; }
   document.getElementById('homePromoResult').innerText='✅ Home Promo added — now live on ALL Users Home';
-  document.getElementById('homePromoTitle').value=''; document.getElementById('homePromoSubtitle').value=''; document.getElementById('homePromoCta').value='';
-  let fi=document.getElementById('homePromoImageFile'); if(fi) fi.value=''; let pi=document.getElementById('homePromoPreviewImg'); if(pi) pi.style.display='none'; homePromoImageData=null; homePromoOrigImg=null;
+  document.getElementById('homePromoTitle').value='';
+  document.getElementById('homePromoSubtitle').value='';
+  document.getElementById('homePromoCta').value='';
   loadHomePromos();
+}
+
+function togglePromoTarget(){
+  let t=document.getElementById('homePromoCtaType').value;
+  document.getElementById('homePromoVendor').style.display = t==='vendor' ? 'block':'none';
+  document.getElementById('homePromoCtaTarget').style.display = t==='page' ? 'block':'none';
+  if(t==='vendor') loadPromoVendors();
+}
+
+async function loadPromoVendors(){
+  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_vendors?select=id,full_name,business_name&order=full_name',{headers});
+  let list=await r.json();
+  let sel=document.getElementById('homePromoVendor');
+  sel.innerHTML='<option value="">Select Vendor...</option>' + list.map(v=>'<option value="'+v.id+'">'+(v.business_name||v.full_name||'Vendor')+'</option>').join('');
 }
 async function toggleHomePromo(id,cur){ await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({is_active:!cur})}); loadHomePromos(); }
 async function deleteHomePromo(id){ if(!confirm('Delete this home promo?')) return; await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'DELETE',headers}); loadHomePromos(); }
