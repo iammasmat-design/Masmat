@@ -363,10 +363,23 @@ function togglePromoTarget(){
 }
 
 async function loadPromoVendors(){
-  let r=await fetch(SUPABASE_URL+'/rest/v1/mm_vendors?select=id,full_name,business_name&order=full_name',{headers});
-  let list=await r.json();
   let sel=document.getElementById('homePromoVendor');
-  sel.innerHTML='<option value="">Select Vendor...</option>' + list.map(v=>'<option value="'+v.id+'">'+(v.business_name||v.full_name||'Vendor')+'</option>').join('');
+  sel.innerHTML='<option value="">Loading vendors...</option>';
+  try{
+    let r=await fetch(SUPABASE_URL+'/rest/v1/mm_vendors?select=*',{headers});
+    let list=await r.json();
+    if(!Array.isArray(list) || !list.length){
+      sel.innerHTML='<option value="">No vendors in mm_vendors</option>';
+      return;
+    }
+    sel.innerHTML='<option value="">Select Vendor...</option>' + list.map(v=>{
+      let name=v.business_name||v.full_name||v.name||v.shop_name||v.email||'Vendor';
+      let id=v.id||v.uuid;
+      return '<option value="'+id+'">'+name+'</option>';
+    }).join('');
+  }catch(e){
+    sel.innerHTML='<option value="">Failed to load vendors</option>';
+  }
 }
 async function toggleHomePromo(id,cur){ await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'PATCH',headers,body:JSON.stringify({is_active:!cur})}); loadHomePromos(); }
 async function deleteHomePromo(id){ if(!confirm('Delete this home promo?')) return; await fetch(SUPABASE_URL+'/rest/v1/mm_promos?id=eq.'+id,{method:'DELETE',headers}); loadHomePromos(); }
