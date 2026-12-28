@@ -369,7 +369,7 @@ window.confirmDelivery = async function(){
 try{ localStorage.setItem('mm_active_order', JSON.stringify(order)); }catch(e){}
 try{ localStorage.setItem('mm_delivery', JSON.stringify(order)); }catch(e){}
 alert('Delivery request sent! Searching for available rider...');
-show('u-user-track');
+try{ if(document.getElementById('u-user-track')){ show('u-user-track'); } else if(typeof showPage === 'function'){ showPage('orders'); } else if(document.getElementById('orders')){ show('orders'); } }catch(e){ console.log('show track failed', e); }
 try{ if(typeof renderActiveOrder === 'function') renderActiveOrder(); }catch(e){ console.log('track render failed', e); }
 try{ if(typeof loadActiveOrder === 'function') loadActiveOrder(); }catch(e){}
 try{ if(typeof startTrackingPoll === 'function') startTrackingPoll(); }catch(e){}
