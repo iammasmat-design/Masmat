@@ -466,5 +466,3 @@ function initVendorMap(lat,lng){
 var _addrTimer=null;
 function onVendorAddrChange(){ clearTimeout(_addrTimer); _addrTimer=setTimeout(async function(){ var q=document.getElementById('addAddress').value.trim(); if(q.length<3) return; try{ var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Nigeria')); var d=await r.json(); if(d[0]) initVendorMap(parseFloat(d[0].lat),parseFloat(d[0].lon)); }catch(e){} },800); }
 function useVendorGPS(){ if(!navigator.geolocation) return alert('GPS not available'); navigator.geolocation.getCurrentPosition(function(p){ initVendorMap(p.coords.latitude,p.coords.longitude); },function(){ alert('Could not get location'); }); }
-var _origSetAddType2=window.setAddType;
-window.setAddType=function(t){ if(_origSetAddType2) _origSetAddType2(t); var b=document.getElementById('vendorLocBlock'); if(b) b.style.display=(t==='vendor')?'block':'none'; if(t==='vendor') setTimeout(function(){ initVendorMap(11.8311,13.1518); },300); };
