@@ -359,7 +359,8 @@ window.confirmDelivery = async function(){
   if(!deliveryData.pickup || !deliveryData.drop){ alert('Go back and enter Pickup / Drop-off'); return; }
   try{
     var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id || currentUser.id || null) : null;
-   var body = { order_number: 'MM-' + Date.now(), customer_id: cid, vendor_id: null, pickup_address: deliveryData.pickup, delivery_address: deliveryData.drop, subtotal: 0, delivery_fee: deliveryData.fare, total_amount: deliveryData.fare, total: deliveryData.fare, payment_status: 'pending', order_status: 'searching_rider', status: 'searching_rider', customer_name: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.full_name || currentUser.name || '') : '', customer_phone: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.phone || '') : '', customer_email: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.email || '') : '', pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, customer_notes: 'DELIVERY ONLY | Vehicle: ' + deliveryData.vehicle + ' | Item: ' + (document.getElementById('itemType')?.value || 'Package') };
+ if(window._dc){ return; } window._dc = true; setTimeout(function(){ window._dc = false; }, 5000);
+    var body = { order_number: 'MM-' + Date.now(), customer_id: cid, vendor_id: null, pickup_address: deliveryData.pickup, delivery_address: deliveryData.drop, subtotal: 0, delivery_fee: deliveryData.fare, total_amount: deliveryData.fare, total: deliveryData.fare, payment_status: 'pending', order_status: 'searching_rider', status: 'searching_rider', customer_name: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.full_name || currentUser.name || '') : '', customer_phone: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.phone || '') : '', customer_email: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.email || '') : '', pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, customer_notes: 'DELIVERY ONLY | Vehicle: ' + deliveryData.vehicle + ' | Item: ' + (document.getElementById('itemType')?.value || 'Package') };
     var res = await fetch(SUPABASE_URL + '/rest/v1/mm_orders', { method:'POST', headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify(body) });
  if(!res.ok){ var errTxt = await res.text(); alert('Supabase error: ' + errTxt); return; }
     var jd = await res.json();
@@ -379,6 +380,21 @@ setTimeout(function(){
     el.innerHTML = '<div style="padding:16px"><h3 style="text-align:center">TRACK LIVE</h3><div style="background:#fff;padding:14px;border-radius:12px;margin-top:12px"><p><b>Order:</b> '+(order.order_number||'')+'</p><p><b>Pickup:</b> '+deliveryData.pickup+'</p><p><b>Drop-off:</b> '+deliveryData.drop+'</p><p><b>Fare:</b> ₦'+deliveryData.fare+'</p><p><b>Vehicle:</b> '+deliveryData.vehicle+'</p><p><b>Status:</b> Searching for available rider...</p><div id="deliveryTrackMap" style="height:280px;background:#eef2f5;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-top:12px">Map loading...</div><p style="margin-top:10px;color:#666;font-size:13px">Rider details will appear here once a rider accepts.</p></div></div>';
   }
 }, 300);
+    // Delivery-only: Call Vendor -> Call Rider
+setTimeout(function(){
+  document.querySelectorAll('button, a').forEach(function(b){
+    if(b.textContent && b.textContent.indexOf('Call Vendor') !== -1){
+      if(order && !order.vendor_id){
+        b.textContent = b.textContent.replace('Call Vendor','Call Rider');
+        b.onclick = function(){
+          var rp = order.rider_phone || order.riderPhone || '';
+          if(rp){ window.location.href = 'tel:' + rp; }
+          else { alert('No rider assigned yet. Please wait for a rider to accept.'); }
+        };
+      }
+    }
+  });
+}, 600);
   }catch(e){ console.log(e); alert('Could not create delivery order. Check connection.'); }
 };
 </script>
