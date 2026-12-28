@@ -395,7 +395,7 @@ setTimeout(function(){
     }
   });
 }, 600);
-  }catch(e){ console.log(e); alert('Could not create delivery order. Check connection.'); }
+ }catch(e){ console.log(e); alert('JS Error: ' + (e && e.message ? e.message : e)); }
 };
 </script>
 </body></html>
