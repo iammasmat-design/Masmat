@@ -271,4 +271,17 @@ async function enableCodFromList(id){
   }catch(e){ alert('Enable failed'); }
 }
 </script>
+<script>// Hide Vehicle field when adding Vendor, show only for Rider
+var _origSetAddType = window.setAddType;
+window.setAddType = function(t){
+  if(_origSetAddType) _origSetAddType(t);
+  var v = document.getElementById('addVehicle');
+  if(v){
+    v.style.display = (t === 'vendor') ? 'none' : '';
+    if(t === 'vendor') v.value = '';
+  }
+};
+// Run once on load - default is Rider, so show it
+setTimeout(function(){ if(typeof setAddType==='function') setAddType('rider'); }, 500);
+</script>
 </body></html>
