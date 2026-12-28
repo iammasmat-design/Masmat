@@ -365,9 +365,13 @@ window.confirmDelivery = async function(){
     var jd = await res.json();
     var order = jd && jd[0] ? jd[0] : body;
     window.activeOrder = order;
-    localStorage.removeItem('mm_delivery');
-    alert('Delivery request sent! Searching for available rider...');
-    show('p-user-track');
+try{ localStorage.setItem('mm_active_order', JSON.stringify(order)); }catch(e){}
+try{ localStorage.setItem('mm_delivery', JSON.stringify(order)); }catch(e){}
+alert('Delivery request sent! Searching for available rider...');
+show('u-user-track');
+if(typeof renderActiveOrder === 'function') renderActiveOrder();
+if(typeof loadActiveOrder === 'function') loadActiveOrder();
+if(typeof startTrackingPoll === 'function') startTrackingPoll();
   }catch(e){ console.log(e); alert('Could not create delivery order. Check connection.'); }
 };
 </script>
