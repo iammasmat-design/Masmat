@@ -359,7 +359,7 @@ window.confirmDelivery = async function(){
   if(!deliveryData.pickup || !deliveryData.drop){ alert('Go back and enter Pickup / Drop-off'); return; }
   try{
     var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id || currentUser.id || null) : null;
-    var body = { customer_id: cid, vendor_id: null, order_type: 'delivery', pickup_address: deliveryData.pickup, delivery_address: deliveryData.drop, pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, delivery_fee: deliveryData.fare, total: deliveryData.fare, vehicle_type: deliveryData.vehicle, item_type: document.getElementById('itemType')?.value || 'Package', order_status: 'searching_rider', status: 'searching_rider' };
+    var body = { customer_id: cid, vendor_id: null, delivery_address: deliveryData.drop, pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, delivery_fee: deliveryData.fare, total: deliveryData.fare, order_status: 'searching_rider', status: 'searching_rider' };
     var res = await fetch(SUPABASE_URL + '/rest/v1/mm_orders', { method:'POST', headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify(body) });
     if(!res.ok){ console.log('delivery insert failed', await res.text()); alert('Could not create delivery order. Check Supabase mm_orders columns.'); return; }
     var jd = await res.json();
