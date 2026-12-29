@@ -359,7 +359,14 @@ window.confirmDelivery = async function(){
   if(!deliveryData.vehicle){ alert('Select Bike / Mini Van / Van first'); return; }
   if(!deliveryData.pickup || !deliveryData.drop){ alert('Go back and enter Pickup / Drop-off'); return; }
   try{
-    var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id || currentUser.id || null) : null;
+   var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id || null) : null;
+if(!cid && typeof currentUser!=='undefined' && currentUser && currentUser.auth_id){
+  try{
+    var rc = await fetch(SUPABASE_URL + '/rest/v1/mm_customers?auth_user_id=eq.' + encodeURIComponent(currentUser.auth_id) + '&select=id', {headers});
+    var cj = await rc.json();
+    if(cj && cj[0]){ cid = cj[0].id; currentUser.customer_id = cid; }
+  }catch(e){}
+}
     var body = { order_number: 'MM-' + Date.now(), customer_id: cid, vendor_id: null, pickup_address: deliveryData.pickup, delivery_address: deliveryData.drop, subtotal: 0, delivery_fee: deliveryData.fare, total_amount: deliveryData.fare, total: deliveryData.fare, payment_status: 'pending', order_status: 'searching_rider', status: 'searching_rider', customer_name: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.full_name || currentUser.name || '') : '', customer_phone: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.phone || '') : '', customer_email: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.email || '') : '', pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, customer_notes: 'DELIVERY ONLY | Vehicle: ' + deliveryData.vehicle + ' | Item: ' + (document.getElementById('itemType')?.value || 'Package') };
     var res = await fetch(SUPABASE_URL + '/rest/v1/mm_orders', { method:'POST', headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify(body) });
  if(!res.ok){ var errTxt = await res.text(); alert('Supabase error: ' + errTxt); return; }
