@@ -94,7 +94,7 @@ window.payNow=function(){if(cart.length===0){alert('Cart is empty - add items fi
 // CALL BUTTONS OVERRIDE - by text, runs after all renders
 function fixCallBtns(){
   var o = (typeof activeOrder!=='undefined'&&activeOrder)?activeOrder:null;
-  var st = o?String(o.status||o.order_status||'').toLowerCase():'';
+  var st = o?String(o.status||o.order_status||'').toLowerCase():''; var isDeliveryOnly = !!(o && !o.vendor_id);
   var vendorOk = /accept|prepar|ready|rider|pick|deliver|transit|on.the.way/.test(st);
   var riderOk = !!(o&&(o.rider_id||o.rider_phone||o.riderPhone)) && /rider|pick|deliver|transit|on.the.way/.test(st);
   var pickedOk = /pick|deliver|transit|on.the.way/.test(st);
@@ -104,11 +104,11 @@ function fixCallBtns(){
   document.querySelectorAll('button').forEach(function(b){
     var t = b.innerText||'';
     if(t.indexOf('Call Vendor')!==-1){
-      if(userPage) b.style.display = vendorOk?'':'none';
+     if(userPage) b.style.display = (isDeliveryOnly ? 'none' : (vendorOk?'':'none'));
       if(riderPage) b.style.display = riderOk?'':'none';
     }
     if(t.indexOf('Call Rider')!==-1){
-      if(userPage) b.style.display = pickedOk?'':'none';
+     if(userPage) b.style.display = (isDeliveryOnly ? '' : (pickedOk?'':'none'));
       if(vendorPage) b.style.display = riderOk?'':'none';
     }
     if(t.indexOf('Call Customer')!==-1){
@@ -352,6 +352,7 @@ window.selectVehicle = function(v){
   if(el) el.innerText = v;
 };
 window.confirmDelivery = async function(){
+  if(window._dc){ return; } window._dc = true; setTimeout(function(){ window._dc = false; }, 8000);
   var saved = null;
   try{ saved = JSON.parse(localStorage.getItem('mm_delivery')||'null'); }catch(e){}
   if(saved) deliveryData = saved;
@@ -359,23 +360,21 @@ window.confirmDelivery = async function(){
   if(!deliveryData.pickup || !deliveryData.drop){ alert('Go back and enter Pickup / Drop-off'); return; }
   try{
     var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id || currentUser.id || null) : null;
- if(window._dc){ return; } window._dc = true; setTimeout(function(){ window._dc = false; }, 5000);
-    var body = { order_number: 'MM-' + Date.now(), customer_id: cid, vendor_id: null, pickup_address: deliveryData.pickup, delivery_address: deliveryData.drop, subtotal: 0, delivery_fee: deliveryData.fare, total_amount: deliveryData.fare, total: deliveryData.fare, payment_status: 'pending', order_status: 'searching_rider', status: 'searching_rider', customer_name: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.full_name || currentUser.name || '') : '', customer_phone: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.phone || '') : '', customer_email: (typeof currentUser!=='undefined' && currentUser) ? (currentUser.email || '') : '', pickup_lat: deliveryData.pickupLat, pickup_lng: deliveryData.pickupLng, delivery_lat: deliveryData.dropLat, delivery_lng: deliveryData.dropLng, customer_notes: 'DELIVERY ONLY | Vehicle: ' + deliveryData.vehicle + ' | Item: ' + (document.getElementById('itemType')?.value || 'Package') };
     var res = await fetch(SUPABASE_URL + '/rest/v1/mm_orders', { method:'POST', headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'}, body: JSON.stringify(body) });
  if(!res.ok){ var errTxt = await res.text(); alert('Supabase error: ' + errTxt); return; }
     var jd = await res.json();
-    var order = jd && jd[0] ? jd[0] : body;
-    window.activeOrder = order;
+    var raw = jd && jd[0] ? jd[0] : body;
+var order = { status:'lookingForRider', id: raw.order_number, uuid: raw.id, order_number: raw.order_number, vendor_uuid: raw.vendor_id, vendor_id: raw.vendor_id, customer_id: raw.customer_id, pickup: raw.pickup_address, addr: raw.delivery_address, pickup_address: raw.pickup_address, delivery_address: raw.delivery_address, pickup_lat: raw.pickup_lat, pickup_lng: raw.pickup_lng, delivery_lat: raw.delivery_lat, delivery_lng: raw.delivery_lng, total: raw.total_amount, total_amount: raw.total_amount, delivery_fee: raw.delivery_fee, customer_phone: raw.customer_phone, customer_name: raw.customer_name, customer_email: raw.customer_email, customer_notes: raw.customer_notes };
+window.activeOrder = order;
+window.orderStatus = 'lookingForRider';
+try{ if(typeof saveActive === 'function') saveActive(); }catch(e){}
 try{ localStorage.setItem('mm_active_order', JSON.stringify(order)); }catch(e){}
-try{ localStorage.setItem('mm_delivery', JSON.stringify(order)); }catch(e){}
 alert('Delivery request sent! Searching for available rider...');
-try{ if(document.getElementById('u-user-track')){ show('u-user-track'); } else if(typeof showPage === 'function'){ showPage('orders'); } else if(document.getElementById('orders')){ show('orders'); } }catch(e){ console.log('show track failed', e); }
-try{ if(typeof renderActiveOrder === 'function') renderActiveOrder(); }catch(e){ console.log('track render failed', e); }
-try{ if(typeof loadActiveOrder === 'function') loadActiveOrder(); }catch(e){}
-try{ if(typeof startTrackingPoll === 'function') startTrackingPoll(); }catch(e){}
+show('p-user-track');
+try{ if(typeof syncUserStatus === 'function') syncUserStatus(); }catch(e){}
 // Fallback for delivery-only orders - fill track page if render crashed
 setTimeout(function(){
-  var el = document.getElementById('u-user-track');
+  var el = document.getElementById('p-user-track');
   if(el && el.innerHTML.trim().length < 100){
     el.innerHTML = '<div style="padding:16px"><h3 style="text-align:center">TRACK LIVE</h3><div style="background:#fff;padding:14px;border-radius:12px;margin-top:12px"><p><b>Order:</b> '+(order.order_number||'')+'</p><p><b>Pickup:</b> '+deliveryData.pickup+'</p><p><b>Drop-off:</b> '+deliveryData.drop+'</p><p><b>Fare:</b> ₦'+deliveryData.fare+'</p><p><b>Vehicle:</b> '+deliveryData.vehicle+'</p><p><b>Status:</b> Searching for available rider...</p><div id="deliveryTrackMap" style="height:280px;background:#eef2f5;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-top:12px">Map loading...</div><p style="margin-top:10px;color:#666;font-size:13px">Rider details will appear here once a rider accepts.</p></div></div>';
   }
