@@ -118,26 +118,9 @@ function fixCallBtns(){
     if(t.indexOf('Call Support')!==-1) b.style.display = '';
   });
 }
-setInterval(fixCallBtns, 2000);
+setTimeout(fixCallBtns, 500);
 </script>
 <script>
-// FORCE CALL SUPPORT - re-insert every 1s before Cancel
-setInterval(function(){
-  var track = document.getElementById('p-user-track');
-  if(!track || track.classList.contains('hide')) return;
-  if(document.getElementById('forcedSupportBtn')) return;
-  var cancelBtn = document.getElementById('cancelOrderBtn');
-  if(!cancelBtn || !cancelBtn.parentNode) return;
-  var btn = document.createElement('button');
-  btn.id = 'forcedSupportBtn';
-  btn.type = 'button';
-  btn.innerText = '📞 Call Support';
-  btn.style.cssText = 'background:#009900;color:#fff;border:0;padding:10px 14px;border-radius:20px;font-weight:800;font-size:13px;cursor:pointer;width:100%;margin:10px 0;display:block';
-  btn.onclick = function(){ window.location.href = 'tel:08080909822'; };
-  cancelBtn.parentNode.insertBefore(btn, cancelBtn);
-}, 1000);
-</script>
-  <script>
 // SMART CALL - find phone from anywhere
 window.callPerson = function(role){
   var o = (typeof activeOrder!=='undefined'&&activeOrder)?activeOrder:null;
@@ -372,9 +355,9 @@ if(!cid && typeof currentUser!=='undefined' && currentUser && currentUser.auth_i
  if(!res.ok){ var errTxt = await res.text(); alert('Supabase error: ' + errTxt); return; }
     var jd = await res.json();
     var raw = jd && jd[0] ? jd[0] : body;
-var order = { status:'lookingForRider', id: raw.order_number, uuid: raw.id, order_number: raw.order_number, vendor_uuid: raw.vendor_id, vendor_id: raw.vendor_id, customer_id: raw.customer_id, pickup: raw.pickup_address, addr: raw.delivery_address, pickup_address: raw.pickup_address, delivery_address: raw.delivery_address, pickup_lat: raw.pickup_lat, pickup_lng: raw.pickup_lng, delivery_lat: raw.delivery_lat, delivery_lng: raw.delivery_lng, total: raw.total_amount, total_amount: raw.total_amount, delivery_fee: raw.delivery_fee, customer_phone: raw.customer_phone, customer_name: raw.customer_name, customer_email: raw.customer_email, customer_notes: raw.customer_notes };
+var order = { status:'searching_rider', id: raw.order_number, uuid: raw.id, order_number: raw.order_number, vendor_uuid: raw.vendor_id, vendor_id: raw.vendor_id, customer_id: raw.customer_id, pickup: raw.pickup_address, addr: raw.delivery_address, pickup_address: raw.pickup_address, delivery_address: raw.delivery_address, pickup_lat: raw.pickup_lat, pickup_lng: raw.pickup_lng, delivery_lat: raw.delivery_lat, delivery_lng: raw.delivery_lng, total: raw.total_amount, total_amount: raw.total_amount, delivery_fee: raw.delivery_fee, customer_phone: raw.customer_phone, customer_name: raw.customer_name, customer_email: raw.customer_email, customer_notes: raw.customer_notes };
 window.activeOrder = order;
-window.orderStatus = 'lookingForRider';
+window.orderStatus = 'searching_rider';
 try{ if(typeof saveActive === 'function') saveActive(); }catch(e){}
 try{ localStorage.setItem('mm_active_order', JSON.stringify(order)); }catch(e){}
 alert('Delivery request sent! Searching for available rider...');
