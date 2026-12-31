@@ -192,12 +192,12 @@ window.createDeliveryOrder = async function(){
     var res = await fetch(SUPABASE_URL+'/rest/v1/mm_orders',{method:'POST',headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(body)});
     if(!res.ok){ alert('Supabase error: '+await res.text()); return; }
     var jd = await res.json(); var raw = jd&&jd[0]?jd[0]:body;
-    window.activeOrder = {status:'searching_rider', id:raw.order_number, uuid:raw.id, order_number:raw.order_number, vendor_id:null, customer_id:raw.customer_id, pickup:raw.pickup_address, addr:raw.delivery_address, pickup_address:raw.pickup_address, delivery_address:raw.delivery_address, pickup_lat:raw.pickup_lat, pickup_lng:raw.pickup_lng, delivery_lat:raw.delivery_lat, delivery_lng:raw.delivery_lng, total:raw.total_amount, delivery_fee:raw.delivery_fee, customer_phone:raw.customer_phone, customer_name:raw.customer_name, customer_email:raw.customer_email, customer_notes:raw.customer_notes};
-    window.orderStatus='searching_rider';
+    activeOrder = {status:'LookingForRider', id:raw.order_number, uuid:raw.id, order_number:raw.order_number, vendor_id:null, customer_id:raw.customer_id, pickup:raw.pickup_address, addr:raw.delivery_address, pickup_address:raw.pickup_address, delivery_address:raw.delivery_address, pickup_lat:raw.pickup_lat, pickup_lng:raw.pickup_lng, delivery_lat:raw.delivery_lat, delivery_lng:raw.delivery_lng, total:raw.total_amount, delivery_fee:raw.delivery_fee, customer_phone:raw.customer_phone, customer_name:raw.customer_name, customer_email:raw.customer_email, customer_notes:raw.customer_notes};
+    orderStatus='LookingForRider';
     try{ if(typeof saveActive==='function') saveActive(); }catch(e){}
-    try{ localStorage.setItem('mm_active_order', JSON.stringify(window.activeOrder)); }catch(e){}
+    try{ localStorage.setItem('mm_active_order', JSON.stringify(activeOrder)); }catch(e){}
     window.isDeliveryOrder=false;
-    alert('Payment confirmed! Searching for available rider...');
+    alert('Order Placed! Searching for available rider...');
     show('p-user-track');
   }catch(e){ alert('JS Error: '+(e&&e.message?e.message:e)); }
 };
