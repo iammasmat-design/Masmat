@@ -543,4 +543,28 @@ setInterval(function(){
   }
 },3000);
 </script>
+  <script>
+// === FIX: DELIVERY SUMMARY + SEARCHING STATE ===
+setInterval(function(){
+  // 1. If we're on Pay page and it's a delivery order, keep refilling summary
+  var pay=document.getElementById('p-user-pay');
+  if(pay && !pay.classList.contains('hide') && window.isDeliveryOrder && deliveryData && deliveryData.fare){
+    var s=document.getElementById('paySummary');
+    if(s && s.innerHTML.indexOf('DELIVERY ONLY')===-1){
+      s.innerHTML='<b>DELIVERY ONLY - PARCEL</b><br>Pickup: '+deliveryData.pickup+'<br>Drop-off: '+deliveryData.drop+'<br>Item: '+(document.getElementById('itemType')?.value||'Package')+'<br>Vehicle: '+deliveryData.vehicle+'<br>Distance: '+deliveryData.distance;
+    }
+    var b=document.getElementById('payBreakdown'); if(b) b.innerHTML='Delivery Fare: ₦'+deliveryData.fare.toLocaleString();
+    var t=document.getElementById('payTotal'); if(t) t.innerHTML='Total: ₦'+deliveryData.fare.toLocaleString();
+  }
+  // 2. If delivery order is searching, force Track to show Searching, not Cancelled
+  var o=(typeof activeOrder!=='undefined'&&activeOrder)?activeOrder:null;
+  if(o && !o.vendor_id && (o.status==='searching_rider'||o.order_status==='searching_rider')){
+    var te=document.getElementById('trackEmpty'); if(te) te.classList.add('hide');
+    var tb=document.getElementById('trackLiveBox'); if(tb) tb.classList.remove('hide');
+    var ls=document.getElementById('liveStatus'); if(ls) ls.innerText='🔍 Searching for available rider...';
+    var lsub=document.getElementById('liveSub'); if(lsub) lsub.innerText='Your parcel request is live. A nearby rider will accept soon.';
+    var oid=document.getElementById('trackOrderId'); if(oid && o.order_number) oid.innerText=o.order_number;
+  }
+},1500);
+</script>
 </body></html>
