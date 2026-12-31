@@ -182,4 +182,39 @@ var _pbt=document.getElementById('payBtnTotal'); if(_pbt) _pbt.innerText='₦'+d
 show('p-user-pay'); return;
   };
 </script>
+  <script>
+// === CLEAN DELIVERY PAYMENT ===
+window.createDeliveryOrder = async function(){
+  var d = window.pendingDelivery || deliveryData;
+  try{
+    var cid = (typeof currentUser!=='undefined' && currentUser) ? (currentUser.customer_id||null) : null;
+    var body = {order_number:'MM-'+Date.now(), customer_id:cid, vendor_id:null, pickup_address:d.pickup, delivery_address:d.drop, subtotal:0, delivery_fee:d.fare, total_amount:d.fare, total:d.fare, payment_status:(window.payMethod==='Cash on Delivery'?'pending':'paid'), order_status:'searching_rider', status:'searching_rider', customer_name:(typeof currentUser!=='undefined'&&currentUser)?(currentUser.full_name||currentUser.name||''):'', customer_phone:(typeof currentUser!=='undefined'&&currentUser)?(currentUser.phone||''):'', customer_email:(typeof currentUser!=='undefined'&&currentUser)?(currentUser.email||''):'', pickup_lat:d.pickupLat, pickup_lng:d.pickupLng, delivery_lat:d.dropLat, delivery_lng:d.dropLng, customer_notes:'DELIVERY ONLY | Vehicle: '+d.vehicle+' | Item: '+(d.item||'Package')};
+    var res = await fetch(SUPABASE_URL+'/rest/v1/mm_orders',{method:'POST',headers:{...headers,'Content-Type':'application/json','Prefer':'return=representation'},body:JSON.stringify(body)});
+    if(!res.ok){ alert('Supabase error: '+await res.text()); return; }
+    var jd = await res.json(); var raw = jd&&jd[0]?jd[0]:body;
+    window.activeOrder = {status:'searching_rider', id:raw.order_number, uuid:raw.id, order_number:raw.order_number, vendor_id:null, customer_id:raw.customer_id, pickup:raw.pickup_address, addr:raw.delivery_address, pickup_address:raw.pickup_address, delivery_address:raw.delivery_address, pickup_lat:raw.pickup_lat, pickup_lng:raw.pickup_lng, delivery_lat:raw.delivery_lat, delivery_lng:raw.delivery_lng, total:raw.total_amount, delivery_fee:raw.delivery_fee, customer_phone:raw.customer_phone, customer_name:raw.customer_name, customer_email:raw.customer_email, customer_notes:raw.customer_notes};
+    window.orderStatus='searching_rider';
+    try{ if(typeof saveActive==='function') saveActive(); }catch(e){}
+    try{ localStorage.setItem('mm_active_order', JSON.stringify(window.activeOrder)); }catch(e){}
+    window.isDeliveryOrder=false;
+    alert('Payment confirmed! Searching for available rider...');
+    show('p-user-track');
+  }catch(e){ alert('JS Error: '+(e&&e.message?e.message:e)); }
+};
+var _origPayNowClean = window.payNow;
+window.payNow = function(){
+  if(window.isDeliveryOrder){
+    var pm = document.getElementById('payMsg') ? document.getElementById('payMsg').innerText : 'Card';
+    if(pm.toLowerCase().indexOf('cash')!==-1){ createDeliveryOrder(); }
+    else{
+      var amt = deliveryData.fare || 0;
+      var em = (document.getElementById('logEmail')&&document.getElementById('logEmail').value) ? document.getElementById('logEmail').value : 'customer@masmat.com';
+      var h = PaystackPop.setup({key:(typeof PAYSTACK_PUBLIC_KEY!=='undefined'?PAYSTACK_PUBLIC_KEY:'YOUR_PK_TEST_KEY'), email:em, amount:amt*100, currency:'NGN', onClose:function(){ alert('Payment closed'); }, callback:function(res){ alert('Payment success! Ref: '+res.reference); createDeliveryOrder(); }});
+      h.openIframe();
+    }
+    return;
+  }
+  if(_origPayNowClean) _origPayNowClean();
+};
+</script>
 </body></html>
