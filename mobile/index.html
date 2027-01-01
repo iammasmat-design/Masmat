@@ -197,6 +197,7 @@ window.createDeliveryOrder = async function(){
     try{ if(typeof saveActive==='function') saveActive(); }catch(e){}
     try{ localStorage.setItem('mm_active_order', JSON.stringify(activeOrder)); }catch(e){}
     window.isDeliveryOrder=false;
+    lastOrder=null; try{ localStorage.removeItem('masmat_last_order'); }catch(e){}
     alert('Order Placed! Searching for available rider...');
     show('p-user-track');
   }catch(e){ alert('JS Error: '+(e&&e.message?e.message:e)); }
@@ -216,5 +217,45 @@ window.payNow = function(){
   }
   if(_origPayNowClean) _origPayNowClean();
 };
+</script>
+  <script>
+// === FIX: DELIVERY-ONLY TRACK + PAY TEXT ===
+setInterval(function(){
+  var isDel = (typeof activeOrder!=='undefined' && activeOrder && !activeOrder.vendor_id && !activeOrder.vendor_uuid) || window.isDeliveryOrder;
+  if(!isDel) return;
+  // Pay page: keep delivery summary, not shop cart
+  var pay = document.getElementById('p-user-pay');
+  if(pay && !pay.classList.contains('hide') && window.isDeliveryOrder && typeof deliveryData!=='undefined' && deliveryData.fare){
+    var s=document.getElementById('paySummary');
+    if(s) s.innerHTML='<b>DELIVERY ONLY - PARCEL</b><br>Pickup: '+deliveryData.pickup+'<br>Drop-off: '+deliveryData.drop+'<br>Item: '+(document.getElementById('itemType')?.value||'Package')+'<br>Vehicle: '+deliveryData.vehicle+'<br>Distance: '+deliveryData.distance;
+    var b=document.getElementById('payBreakdown'); if(b) b.innerHTML='Delivery Fare: ₦'+deliveryData.fare.toLocaleString();
+    var t=document.getElementById('payTotal'); if(t) t.innerHTML='Total: ₦'+deliveryData.fare.toLocaleString();
+    var bt=document.getElementById('payBtnTotal'); if(bt) bt.innerText='₦'+deliveryData.fare.toLocaleString();
+  }
+  // Track page: only fix when we're actually on Track
+  var track = document.getElementById('p-user-track');
+  if(!track || track.classList.contains('hide')) return;
+  var o = (typeof activeOrder!=='undefined') ? activeOrder : null;
+  if(!o) return;
+  var st = String(orderStatus||o.status||'');
+  var hasRider = !!(o.rider_id || o.rider_phone);
+  // Header: never "is on the way" before rider assigned
+  var hdr = track.querySelector('small');
+  if(hdr && o.id){
+    if(st==='lookingForRider') hdr.innerHTML='Parcel <span id="trackOrderId">'+o.id+'</span> — searching for a rider';
+    else if(st==='riderAssigned') hdr.innerHTML='Parcel <span id="trackOrderId">'+o.id+'</span> — rider accepted, heading to pickup';
+    else if(st==='pickedUp') hdr.innerHTML='Parcel <span id="trackOrderId">'+o.id+'</span> — on the way to drop-off';
+  }
+  if(st==='lookingForRider'){
+    var ls=document.getElementById('liveStatus'); if(ls) ls.innerText='🔍 Searching for Rider...';
+    var sub=document.getElementById('liveSub'); if(sub) sub.innerText='Your parcel request is live. A nearby rider will accept soon.';
+  }
+  // Call buttons: delivery has NO vendor, ever
+  document.querySelectorAll('button').forEach(function(btn){
+    var txt = btn.innerText||'';
+    if(txt.indexOf('Call Vendor')!==-1) btn.style.display='none';
+    if(txt.indexOf('Call Rider')!==-1) btn.style.display = hasRider ? '' : 'none';
+  });
+}, 1000);
 </script>
 </body></html>
