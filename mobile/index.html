@@ -218,8 +218,8 @@ window.payNow = function(){
   if(_origPayNowClean) _origPayNowClean();
 };
 </script>
-  <script>
-// === FIX V2: DELIVERY-ONLY TRACK (runs after sync, no flicker) ===
+ <script>
+// === FIX V3: DELIVERY-ONLY TRACK (MutationObserver = no flash) ===
 function fixDeliveryTrack(){
   var o = (typeof activeOrder!=='undefined') ? activeOrder : null;
   if(!o) return;
@@ -228,14 +228,12 @@ function fixDeliveryTrack(){
   var st = String((typeof orderStatus!=='undefined'?orderStatus:o.status)||'');
   var track = document.getElementById('p-user-track');
   if(track && !track.classList.contains('hide')){
-    // Kill old cancelled terminal screen when new order is live
     if(st==='lookingForRider' || st==='riderAssigned' || st==='pickedUp'){
       var term = document.getElementById('terminalState');
       if(term) term.style.display='none';
       var term2 = document.getElementById('p-user-terminal');
-      if(term2) term2.style.display='none';
+      if(term2) term2.classList.add('hide');
     }
-    // Header: the <small> that says "Order ... is on the way"
     track.querySelectorAll('small').forEach(function(s){
       if(s.innerText && s.innerText.indexOf('is on the way')!==-1 && o.id){
         if(st==='lookingForRider') s.innerHTML='Parcel '+o.id+' — searching for a rider';
@@ -255,19 +253,18 @@ function fixDeliveryTrack(){
     });
   }
 }
-// Wrap sync so fix runs immediately AFTER every sync
 setTimeout(function(){
   if(typeof syncUserStatus==='function' && !syncUserStatus._wrapped){
     var _orig = syncUserStatus;
     syncUserStatus = function(){ try{ _orig(); }catch(e){} fixDeliveryTrack(); };
     syncUserStatus._wrapped = true;
   }
-  if(typeof pollOrder==='function' && !pollOrder._wrapped){
-    var _p = pollOrder;
-    pollOrder = function(){ try{ return _p(); }finally{ setTimeout(fixDeliveryTrack, 50); } };
-    pollOrder._wrapped = true;
+  // Watch for Call Vendor button being re-created, kill it instantly
+  if(window.MutationObserver && !window._trackObs){
+    window._trackObs = new MutationObserver(function(){ fixDeliveryTrack(); });
+    window._trackObs.observe(document.body, {childList:true, subtree:true, characterData:true});
   }
 }, 800);
-setInterval(fixDeliveryTrack, 1500);
+setInterval(fixDeliveryTrack, 300);
 </script>
 </body></html>
